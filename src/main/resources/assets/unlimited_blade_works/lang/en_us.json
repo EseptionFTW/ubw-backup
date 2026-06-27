@@ -1,0 +1,9 @@
+{
+  "key.category.unlimited_blade_works": "Unlimited Blade Works",
+
+  "key.unlimited_blade_works.start_stop_ubw": "Activate/Deactivate UBW",
+  "key.unlimited_blade_works.activate_trace_on": "Activate Trace On",
+  "key.unlimited_blade_works.trace_list": "Open Trace List",
+  "key.unlimited_blade_works.construct_weapon": "Construct Weapon",
+  "key.unlimited_blade_works.construct_projections": "Construct Projections"
+}

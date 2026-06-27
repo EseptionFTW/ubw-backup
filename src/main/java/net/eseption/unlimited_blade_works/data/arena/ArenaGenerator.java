@@ -1,0 +1,442 @@
+package net.eseption.unlimited_blade_works.data.arena;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.Optional;
+
+public class ArenaGenerator {
+
+    // Y 135-106 SKY (AIR / DECOR / SKY)
+    // Y 125 CLOUD LAYER
+    // Y 106 - 101 HILL
+    // Y 100 SURFACE (RED_SAND / SNOW)
+    // Y 99 - 96 SUPPORT (RED_SANDSTONE / PACKED_SNOW
+    // Y 95- BEDROCK
+
+    private static final int ARENA_RADIUS = 75;
+    private static final int CLEAR_TOP_Y = 103; //for the gears to be destroyed
+    private static final int CLEAR_BOTTOM_Y = 101;
+    private static final int GROUND_BUFFER = 3;
+
+    private static final int GEAR_SIZE_X = 32;
+    private static final int GEAR_SIZE_Y = 32;
+    private static final int GEAR_SIZE_Z = 3;
+
+    public static void generate(ServerLevel level, ArenaInstance arenaInstance) {
+
+       clearArena(level, arenaInstance);
+       // clearGearZones(level, arenaInstance);
+
+        switch (arenaInstance.getUBWType()) {
+            case ARCHER -> generateArcherArena(level, arenaInstance);
+            case SHIROU -> generateShirouArena(level, arenaInstance);
+            case OATH_UNDER_SNOW -> generateOathSnowArena(level, arenaInstance);
+        }
+
+    }
+
+    //Surface = 120x6x120
+    //around 130k block updates so it's all good
+    //or 8 gear regions 50x30x3 which would be more efficient and allow depth to the gears
+    private static void clearArena(ServerLevel level, ArenaInstance arenaInstance) {
+
+        BlockPos center = new BlockPos(
+                (int) arenaInstance.getCenter().x,
+                (int) arenaInstance.getCenter().y,
+                (int) arenaInstance.getCenter().z
+        );
+
+        int minX = center.getX() - ARENA_RADIUS;
+        int maxX = center.getX() + ARENA_RADIUS;
+        int minZ = center.getZ() - ARENA_RADIUS;
+        int maxZ = center.getZ() + ARENA_RADIUS;
+
+        int minY = CLEAR_BOTTOM_Y;
+        int maxY = CLEAR_TOP_Y;
+
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                for (int y = minY; y <= maxY; y++) {
+
+                    pos.set(x, y, z);
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+        }
+
+    }
+
+    private static void pasteHill(ServerLevel level, ArenaInstance arenaInstance) {
+
+        Vec3 center = arenaInstance.getCenter();
+
+        var structureManager = level.getStructureManager();
+
+        StructurePlaceSettings settings = new StructurePlaceSettings()
+                .setIgnoreEntities(true)
+                .setKnownShape(true);
+
+        record HillPiece(String structure, int x, int z) {}
+
+        HillPiece[] hills = {
+                new HillPiece("hill_nne",  69, -75),
+                new HillPiece("hill_ne",   21, -75),
+                new HillPiece("hill_n",   -27, -75),
+                new HillPiece("hill_nw",  -75, -75),
+
+                new HillPiece("hill_ee",   69, -27),
+                new HillPiece("hill_e",    21, -27),
+                new HillPiece("hill_c",   -27, -27),
+                new HillPiece("hill_w",   -75, -27),
+
+                new HillPiece("hill_sse",  69,  21),
+                new HillPiece("hill_se",   21,  21),
+                new HillPiece("hill_s",   -27,  21),
+                new HillPiece("hill_sw",  -75,  21),
+
+                new HillPiece("hill_dde",  69,  69),
+                new HillPiece("hill_de",   21,  69),
+                new HillPiece("hill_d",   -27,  69),
+                new HillPiece("hill_dw",  -75,  69)
+        };
+
+        for (HillPiece hill : hills) {
+
+            BlockPos origin = new BlockPos(
+                    (int) center.x + hill.x,
+                    100,
+                    (int) center.z + hill.z
+            );
+
+            Optional<StructureTemplate> holder = structureManager.get(
+                    new ResourceLocation("ubw", hill.structure)
+            );
+
+            if (holder.isEmpty()) continue;
+
+            holder.get().placeInWorld(
+                    level,
+                    origin,
+                    origin,
+                    settings,
+                    level.random,
+                    2
+            );
+        }
+    }
+
+    /*private static void pasteHill(ServerLevel level, ArenaInstance arenaInstance) {
+
+        Vec3 center = arenaInstance.getCenter();
+
+        BlockPos origin = new BlockPos(
+                (int) center.x - 12,
+                (int) center.y - 5,
+                (int) center.z - 12
+        );
+
+        var structureManager = level.getStructureManager();
+        Optional<StructureTemplate> holder = structureManager.get(new ResourceLocation("ubw", arenaInstance.ubwType.structure));
+
+        if (holder.isEmpty()) return;
+
+        var hillTemplate = holder.get();
+
+        StructurePlaceSettings settings = new StructurePlaceSettings()
+                .setIgnoreEntities(true)
+                .setKnownShape(true);
+
+        hillTemplate.placeInWorld(
+                level,
+                origin,
+                origin,
+                settings,
+                level.random,
+                2
+        );
+    }*/
+
+    private static void generateArcherArena(ServerLevel level, ArenaInstance arenaInstance) {
+        //clearArena(level, arenaInstance);
+
+        generateFloor(level, arenaInstance);
+
+        pasteHill(level, arenaInstance);
+
+        //placeGearZones(level, arenaInstance);
+
+        placeArcherDecorations(level, arenaInstance);
+    }
+
+    private static void placeArcherDecorations(ServerLevel level, ArenaInstance arenaInstance) {
+
+    }
+
+    private static void generateShirouArena(ServerLevel level, ArenaInstance arenaInstance) {
+        clearArena(level, arenaInstance);
+
+        generateFloor(level, arenaInstance);
+
+        pasteHill(level, arenaInstance);
+
+        //placeShirouDecorations(level, arenaInstance);
+    }
+
+    private static void placeShirouDecorations(ServerLevel level, ArenaInstance arenaInstance) {
+
+    }
+
+    private static void generateOathSnowArena(ServerLevel level, ArenaInstance arenaInstance) {
+        //clearArena(level, arenaInstance);
+
+        generateFloor(level, arenaInstance);
+
+        pasteHill(level, arenaInstance);
+
+        placeSnowDecorations(level, arenaInstance);
+    }
+
+    private static void placeSnowDecorations(ServerLevel level, ArenaInstance arena) {
+
+        RandomSource random = RandomSource.create(arena.getArenaId());
+
+        int radius = 75;
+
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+
+                //starting and highest possible block
+                BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(
+                        arena.center.x + x,
+                        110,
+                        arena.center.z + z
+                );
+
+                // Find the highest solid block
+                while (pos.getY() > 95 && level.isEmptyBlock(pos)) {
+                    pos.move(0, -1, 0);
+                }
+
+                if (!level.getBlockState(pos).is(Blocks.RED_SAND) && !level.getBlockState(pos).is(Blocks.RED_SANDSTONE) ) {
+                    continue;
+                }
+
+                BlockPos snowPos = pos.above();
+
+                if (!level.isEmptyBlock(snowPos)) {
+                    continue;
+                }
+
+                // Distance from centre (0.0 -> 1.0)
+                double distance = Math.sqrt(x * x + z * z) / radius;
+                distance = Math.min(distance, 1.0);
+
+                int minLayers;
+                int maxLayers;
+
+                if (distance < 0.20) {
+                    minLayers = 1;
+                    maxLayers = 2;
+                } else if (distance < 0.75) {
+                    minLayers = 2;
+                    maxLayers = 3;
+                } else {
+                    minLayers = 4;
+                    maxLayers = 6;
+                }
+
+                int layers = random.nextInt(maxLayers - minLayers + 1) + minLayers;
+
+                level.setBlock(
+                        snowPos,
+                        Blocks.SNOW.defaultBlockState()
+                                .setValue(SnowLayerBlock.LAYERS, layers),
+                        3
+                );
+            }
+        }
+    }
+
+    private static void generateFloor(ServerLevel level, ArenaInstance arenaInstance) {
+
+        Vec3 center = arenaInstance.getCenter();
+
+        int radius = 75;
+
+        int minX = (int) center.x - radius;
+        int maxX = (int) center.x + radius;
+
+        int minZ = (int) center.z - radius;
+        int maxZ = (int) center.z + radius;
+
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+
+                // Bedrock Y=98
+                pos.set(x, 98, z);
+                level.setBlock(pos, Blocks.BEDROCK.defaultBlockState(), 2);
+
+                // Red Sandstone Y=99
+                pos.set(x, 99, z);
+                level.setBlock(pos, Blocks.RED_SANDSTONE.defaultBlockState(), 2);
+
+                // Red Sand Y=100
+                pos.set(x, 100, z);
+                level.setBlock(pos, Blocks.RED_SAND.defaultBlockState(), 2);
+            }
+        }
+    }
+
+    private static void placeGearZones(ServerLevel level, ArenaInstance arenaInstance) {
+
+        StructureTemplate template = level.getStructureManager()
+                .get(new ResourceLocation("ubw", "large_gear_32"))
+                .orElse(null);
+
+        if (template == null) return;
+
+        Vec3 center = arenaInstance.getCenter();
+
+        placeGear(level, template, center,  47, 108,  54, Rotation.NONE);
+        placeGear(level, template, center,   8, 131,  66, Rotation.COUNTERCLOCKWISE_90);
+
+        placeGear(level, template, center, -32, 117,  61, Rotation.COUNTERCLOCKWISE_90);
+        placeGear(level, template, center, -63, 104,  68, Rotation.COUNTERCLOCKWISE_90);
+
+        placeGear(level, template, center, -61, 111,  53, Rotation.CLOCKWISE_180);
+        placeGear(level, template, center, -70, 117,  31, Rotation.CLOCKWISE_180);
+        placeGear(level, template, center, -80, 106, -10, Rotation.COUNTERCLOCKWISE_90);
+        placeGear(level, template, center, -63, 118, -23, Rotation.CLOCKWISE_180);
+        placeGear(level, template, center, -72, 106, -58, Rotation.COUNTERCLOCKWISE_90);
+
+        placeGear(level, template, center, -40, 109, -68, Rotation.COUNTERCLOCKWISE_90);
+        placeGear(level, template, center, -30, 123, -62, Rotation.COUNTERCLOCKWISE_90);
+        placeGear(level, template, center,   6, 109, -50, Rotation.CLOCKWISE_180);
+        placeGear(level, template, center,   9, 106, -63, Rotation.COUNTERCLOCKWISE_90);
+        placeGear(level, template, center,  44, 114, -68, Rotation.COUNTERCLOCKWISE_90);
+
+        placeGear(level, template, center,  69, 105, -18, Rotation.CLOCKWISE_180);
+        placeGear(level, template, center,  49, 113, -14, Rotation.COUNTERCLOCKWISE_90);
+        placeGear(level, template, center,  53, 112,  20, Rotation.CLOCKWISE_180);
+        placeGear(level, template, center,  62, 109,  15, Rotation.COUNTERCLOCKWISE_90);
+        placeGear(level, template, center,  65, 125,  51, Rotation.CLOCKWISE_180);
+    }
+
+    private static void placeGear(ServerLevel level, StructureTemplate template, Vec3 center, int x, int y, int z, Rotation rotation) {
+
+        BlockPos pos = new BlockPos(
+                (int) center.x + x,
+                y,
+                (int) center.z + z
+        );
+
+        StructurePlaceSettings settings = new StructurePlaceSettings()
+                .setRotation(rotation)
+                .setMirror(Mirror.NONE)
+                .setIgnoreEntities(true);
+
+        template.placeInWorld(
+                level,
+                pos,
+                pos,
+                settings,
+                level.random,
+                2
+        );
+    }
+
+    private static void clearGearZones(ServerLevel level, ArenaInstance arenaInstance) {
+
+        Vec3 center = arenaInstance.getCenter();
+
+        clearGear(level, center,  47, 108,  54, Rotation.NONE);
+        clearGear(level, center,   8, 131,  66, Rotation.COUNTERCLOCKWISE_90);
+
+        clearGear(level, center, -32, 117,  61, Rotation.COUNTERCLOCKWISE_90);
+        clearGear(level, center, -63, 104,  68, Rotation.COUNTERCLOCKWISE_90);
+
+        clearGear(level, center, -61, 111,  53, Rotation.CLOCKWISE_180);
+        clearGear(level, center, -70, 117,  31, Rotation.CLOCKWISE_180);
+        clearGear(level, center, -80, 106, -10, Rotation.COUNTERCLOCKWISE_90);
+        clearGear(level, center, -63, 118, -23, Rotation.CLOCKWISE_180);
+        clearGear(level, center, -72, 106, -58, Rotation.COUNTERCLOCKWISE_90);
+
+        clearGear(level, center, -40, 109, -68, Rotation.COUNTERCLOCKWISE_90);
+        clearGear(level, center, -30, 123, -62, Rotation.COUNTERCLOCKWISE_90);
+        clearGear(level, center,   6, 109, -50, Rotation.CLOCKWISE_180);
+        clearGear(level, center,   9, 106, -63, Rotation.COUNTERCLOCKWISE_90);
+        clearGear(level, center,  44, 114, -68, Rotation.COUNTERCLOCKWISE_90);
+
+        clearGear(level, center,  69, 105, -18, Rotation.CLOCKWISE_180);
+        clearGear(level, center,  49, 113, -14, Rotation.COUNTERCLOCKWISE_90);
+        clearGear(level, center,  53, 112,  20, Rotation.CLOCKWISE_180);
+        clearGear(level, center,  62, 109,  15, Rotation.COUNTERCLOCKWISE_90);
+        clearGear(level, center,  65, 125,  51, Rotation.CLOCKWISE_180);
+    }
+
+    private static void clearGear(ServerLevel level, Vec3 center, int x, int y, int z, Rotation rotation) {
+
+        int startX = (int) center.x + x;
+        int startY = y;
+        int startZ = (int) center.z + z;
+
+        int minX = startX;
+        int maxX = startX + 31;
+
+        int minZ = startZ;
+        int maxZ = startZ + 31;
+
+        switch (rotation) {
+
+            // South
+            case NONE -> {
+                minZ -= 3;
+            }
+
+            // North
+            case CLOCKWISE_180 -> {
+                maxZ += 3;
+            }
+
+            // East
+            case COUNTERCLOCKWISE_90 -> {
+                minX -= 3;
+            }
+
+            // West
+            case CLOCKWISE_90 -> {
+                maxX += 3;
+            }
+        }
+
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+        for (int px = minX; px <= maxX; px++) {
+            for (int py = startY; py < startY + 32; py++) {
+                for (int pz = minZ; pz <= maxZ; pz++) {
+
+                    pos.set(px, py, pz);
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+        }
+    }
+
+    private static void populateSwords(ServerLevel level, ArenaInstance arenaInstance) {
+
+    }
+}

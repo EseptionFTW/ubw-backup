@@ -1,0 +1,13 @@
+{
+  "type": "ubw:reality_marble",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "layers": [],
+      "biome": "minecraft:badlands",
+      "structure_overrides": [],
+      "lakes": false,
+      "features": false
+    }
+  }
+}
