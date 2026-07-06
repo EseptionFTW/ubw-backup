@@ -1,11 +1,17 @@
 package net.eseption.unlimited_blade_works.network;
 
 import net.eseption.unlimited_blade_works.Unlimited_blade_works;
-import net.eseption.unlimited_blade_works.network.packets.ActivateRealityMarblePacket;
-import net.eseption.unlimited_blade_works.network.packets.ChantStatePacket;
-import net.eseption.unlimited_blade_works.network.packets.RealityMarbleClientEffectsSyncPacket;
+import net.eseption.unlimited_blade_works.network.packets.reality.ActivateRealityMarblePacket;
+import net.eseption.unlimited_blade_works.network.packets.reality.ChantStatePacket;
+import net.eseption.unlimited_blade_works.network.packets.reality.RealityMarbleClientEffectsSyncPacket;
+import net.eseption.unlimited_blade_works.network.packets.sync.SyncTraceClientPacket;
+import net.eseption.unlimited_blade_works.network.packets.trace.FireProjectionPacket;
+import net.eseption.unlimited_blade_works.network.packets.trace.TraceInventoryProjectPacket;
+import net.eseption.unlimited_blade_works.network.packets.trace.TraceOnPacket;
+import net.eseption.unlimited_blade_works.network.packets.trace.TraceWorldProjectPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
@@ -26,6 +32,7 @@ public class ModMessages {
 
         INSTANCE = net;
 
+        //Reality Marble
         net.registerMessage(
                 id(),
                 ActivateRealityMarblePacket.class,
@@ -42,6 +49,7 @@ public class ModMessages {
                 RealityMarbleClientEffectsSyncPacket::handle
         );
 
+        //Chanting
         net.registerMessage(
             id(),
             ChantStatePacket.class,
@@ -49,6 +57,45 @@ public class ModMessages {
             ChantStatePacket::decode,
             ChantStatePacket::handle
         );
+
+        //Trace
+        net.registerMessage(
+                id(),
+                TraceOnPacket.class,
+                TraceOnPacket::encode,
+                TraceOnPacket::decode,
+                TraceOnPacket::handle
+        );
+
+        net.registerMessage(
+                id(),
+                TraceInventoryProjectPacket.class,
+                TraceInventoryProjectPacket::encode,
+                TraceInventoryProjectPacket::decode,
+                TraceInventoryProjectPacket::handle
+        );
+
+        net.registerMessage(
+                id(),
+                TraceWorldProjectPacket.class,
+                TraceWorldProjectPacket::encode,
+                TraceWorldProjectPacket::decode,
+                TraceWorldProjectPacket::handle
+        );
+
+        net.registerMessage(
+                id(),
+                FireProjectionPacket.class,
+                FireProjectionPacket::encode,
+                FireProjectionPacket::decode,
+                FireProjectionPacket::handle
+        );
+
+       net.messageBuilder(SyncTraceClientPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+               .decoder(SyncTraceClientPacket::new)
+               .encoder(SyncTraceClientPacket::toBytes)
+               .consumerMainThread(SyncTraceClientPacket::handle)
+               .add();
 
     }
 

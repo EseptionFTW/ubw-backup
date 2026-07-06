@@ -12,6 +12,7 @@ public class KeyBindingUtils {
     public static final String KEY_OPEN_TRACE_LIST = "key.unlimited_blade_works.trace_list";
     public static final String KEY_CONSTRUCT_WEAPON = "key.unlimited_blade_works.construct_weapon";
     public static final String KEY_CONSTRUCT_PROJECTIONS = "key.unlimited_blade_works.construct_projections";
+    public static final String KEY_FIRE_PROJECTIONS = "key.unlimited_blade_works.fire_projections";
 
     public static final KeyMapping START_STOP_UBW =
             new KeyMapping(KEY_START_STOP_UBW, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, KEY_CATEGORY_UNLIMITED_BLADE_WORKS);
@@ -23,4 +24,6 @@ public class KeyBindingUtils {
             new KeyMapping(KEY_CONSTRUCT_WEAPON, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, KEY_CATEGORY_UNLIMITED_BLADE_WORKS);
     public static final KeyMapping CONSTRUCT_PROJECTIONS =
             new KeyMapping(KEY_CONSTRUCT_PROJECTIONS, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, KEY_CATEGORY_UNLIMITED_BLADE_WORKS);
+    public static final KeyMapping FIRE_PROJECTIONS =
+            new KeyMapping(KEY_FIRE_PROJECTIONS, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, KEY_CATEGORY_UNLIMITED_BLADE_WORKS);
 }

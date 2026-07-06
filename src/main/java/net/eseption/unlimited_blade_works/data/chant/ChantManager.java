@@ -1,7 +1,7 @@
 package net.eseption.unlimited_blade_works.data.chant;
 
 import net.eseption.unlimited_blade_works.capability.UBWPlayerCapabilityProvider;
-import net.eseption.unlimited_blade_works.data.RealityMarbleHandler;;
+import net.eseption.unlimited_blade_works.data.reality.RealityMarbleHandler;;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;

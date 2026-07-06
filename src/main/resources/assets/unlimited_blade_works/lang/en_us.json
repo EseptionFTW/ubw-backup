@@ -5,5 +5,8 @@
   "key.unlimited_blade_works.activate_trace_on": "Activate Trace On",
   "key.unlimited_blade_works.trace_list": "Open Trace List",
   "key.unlimited_blade_works.construct_weapon": "Construct Weapon",
-  "key.unlimited_blade_works.construct_projections": "Construct Projections"
+  "key.unlimited_blade_works.construct_projections": "Construct Projections",
+  "key.unlimited_blade_works.fire_projections": "Fire Projections",
+
+  "gui.unlimited_blade_works.trace_list_screen": "Traces"
 }

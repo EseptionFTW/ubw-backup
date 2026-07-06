@@ -2,8 +2,11 @@ package net.eseption.unlimited_blade_works;
 
 import com.mojang.logging.LogUtils;
 import net.eseption.unlimited_blade_works.entity.ModEntities;
+import net.eseption.unlimited_blade_works.entity.render.RMSwordRenderer;
 import net.eseption.unlimited_blade_works.network.ModMessages;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
@@ -89,6 +92,17 @@ public class Unlimited_blade_works {
             // Some client setup code
             LOGGER.info("HELLO FROM CLIENT SETUP");
             LOGGER.info("MINECRAFT NAME >> {}", Minecraft.getInstance().getUser().getName());
+
+            //Actual Setup
+            EntityRenderers.register(
+                    ModEntities.RM_SWORD.get(),
+                    RMSwordRenderer::new
+            );
+
+            EntityRenderers.register(
+                    ModEntities.SCALABLE_EXPLOSION.get(),
+                    NoopRenderer::new
+            );
         }
     }
 }

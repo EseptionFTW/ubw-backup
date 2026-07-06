@@ -2,13 +2,15 @@ package net.eseption.unlimited_blade_works.event;
 
 import net.eseption.unlimited_blade_works.Unlimited_blade_works;
 import net.eseption.unlimited_blade_works.capability.UBWPlayerCapabilityProvider;
-import net.eseption.unlimited_blade_works.data.RealityMarbleManager;
-import net.eseption.unlimited_blade_works.data.RealityMarbleSession;
+import net.eseption.unlimited_blade_works.data.reality.RealityMarbleManager;
+import net.eseption.unlimited_blade_works.data.reality.RealityMarbleSession;
 import net.eseption.unlimited_blade_works.data.arena.ArenaInstance;
 import net.eseption.unlimited_blade_works.data.arena.ArenaManager;
 import net.eseption.unlimited_blade_works.data.arena.UBWType;
 import net.eseption.unlimited_blade_works.network.ModMessages;
-import net.eseption.unlimited_blade_works.network.packets.RealityMarbleClientEffectsSyncPacket;
+import net.eseption.unlimited_blade_works.network.packets.reality.RealityMarbleClientEffectsSyncPacket;
+import net.eseption.unlimited_blade_works.network.packets.sync.SyncTraceClientPacket;
+import net.eseption.unlimited_blade_works.util.PlayerSyncUtil;
 import net.eseption.unlimited_blade_works.util.RealityMarbleUtils;
 import net.eseption.unlimited_blade_works.worldgen.dimension.ModDimensions;
 import net.eseption.unlimited_blade_works.worldgen.teleport.RealityMarbleTeleporter;
@@ -21,10 +23,12 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+//change login and logout to ensure exceptions don't arise, (all logout logic needs to be the release of entities not the deconstruction of marble session
 @Mod.EventBusSubscriber(modid = Unlimited_blade_works.MODID)
-public class PlayerRealityMarbleEvents {
+public class PlayerEvents {
 
 
+    //Forces deconstruct marble and refuses death for OATH
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
@@ -35,16 +39,18 @@ public class PlayerRealityMarbleEvents {
             ArenaInstance arena = ArenaManager.getArena(session.arenaID);
             if (arena == null) return;
 
+            var ubw = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
+            if (ubw == null) return;
+
             //Arena Caster Death, Arena Player RETURN
             if (arena.getCasterUUID().equals(player.getUUID())) {
                 if (arena.ubwType == UBWType.OATH_UNDER_SNOW) {
                     RealityMarbleUtils.deconstructMarble(player);
-                    //player capability deactivate UBW
+                    //refuse death
                     event.cancel();
-                    player.setHealth(4.0F);
+                    player.setHealth(2.0F);
                 } else {
                     RealityMarbleUtils.deconstructMarble(player);
-                    //player capability deactivate UBW
                 }
             } else {
                 RealityMarbleUtils.returnPlayer(player);
@@ -52,12 +58,11 @@ public class PlayerRealityMarbleEvents {
         }
     }
 
+    //On Server Logout teleports out of UBW
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
 
-        }
-        if (event.getEntity() instanceof ServerPlayer player) {
             //Get Check Session And Arena
             RealityMarbleSession session = RealityMarbleManager.get(player);
             if (session == null) return;
@@ -66,14 +71,15 @@ public class PlayerRealityMarbleEvents {
 
             if (arena.getCasterUUID().equals(player.getUUID())) {
                 RealityMarbleUtils.deconstructMarble(player);
-                //player capability deactivate UBW
             }
         }
     }
 
+    //On Server/Client Login returns to spawn if in UBW and UBW is deactivated else do nothing (mainly for other players)
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        PlayerSyncUtil.syncAll(player);
 
         //Player Should Never Log Into The Reality Marble Without A Session.
         if (player.level().dimension() != ModDimensions.REALITY_MARBLE) return;
@@ -102,28 +108,47 @@ public class PlayerRealityMarbleEvents {
         );
     }
 
-    //if on kill keep data
+    //if on kill keep data (fix this)
     @SubscribeEvent
     public static void onPlayerClone(PlayerEvent.Clone event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!event.isWasDeath()) return;
 
         event.getOriginal().reviveCaps();
 
+        //gets two capabilities to copy from old to new
         event.getOriginal().getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW)
                 .ifPresent(oldData -> {
                     event.getEntity().getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW)
                             .ifPresent(newData -> {
                                 //gets old typing and sets all bools to false
                                 newData.copyData(oldData);
-                                newData.setCooldown(newData.getDuration());
                                 newData.setHasClashBuff(false);
                                 newData.setUbwActive(false);
                                 newData.setInsideRealityMarble(false);
-                            });
-                });
+                                newData.setCooldown(60 * 20);
+                            }
+                        );
+                    }
+                );
 
         event.getOriginal().invalidateCaps();
     }
+
+    @SubscribeEvent
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+
+        PlayerSyncUtil.syncAll(player);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerChangeDim(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+
+        PlayerSyncUtil.syncAll(player);
+    }
+
 
 
 

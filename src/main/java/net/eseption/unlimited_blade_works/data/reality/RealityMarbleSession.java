@@ -1,4 +1,4 @@
-package net.eseption.unlimited_blade_works.data;
+package net.eseption.unlimited_blade_works.data.reality;
 
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;

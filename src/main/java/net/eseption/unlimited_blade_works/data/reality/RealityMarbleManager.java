@@ -1,10 +1,8 @@
-package net.eseption.unlimited_blade_works.data;
+package net.eseption.unlimited_blade_works.data.reality;
 
 import net.eseption.unlimited_blade_works.data.arena.ArenaInstance;
 import net.eseption.unlimited_blade_works.data.arena.ArenaManager;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.GameRules;
 
 import java.util.HashMap;
 import java.util.Map;

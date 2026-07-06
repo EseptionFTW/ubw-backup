@@ -1,6 +1,6 @@
-package net.eseption.unlimited_blade_works.network.packets;
+package net.eseption.unlimited_blade_works.network.packets.reality;
 
-import net.eseption.unlimited_blade_works.data.RealityMarbleClientState;
+import net.eseption.unlimited_blade_works.data.reality.RealityMarbleClientState;
 import net.eseption.unlimited_blade_works.data.arena.UBWType;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.network.NetworkEvent;

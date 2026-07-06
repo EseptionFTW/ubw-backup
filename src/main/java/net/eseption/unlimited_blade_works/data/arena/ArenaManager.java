@@ -1,7 +1,7 @@
 package net.eseption.unlimited_blade_works.data.arena;
 
-import net.eseption.unlimited_blade_works.data.RealityMarbleManager;
-import net.eseption.unlimited_blade_works.data.RealityMarbleSession;
+import net.eseption.unlimited_blade_works.data.reality.RealityMarbleManager;
+import net.eseption.unlimited_blade_works.data.reality.RealityMarbleSession;
 import net.eseption.unlimited_blade_works.worldgen.teleport.RealityMarbleTeleporter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;

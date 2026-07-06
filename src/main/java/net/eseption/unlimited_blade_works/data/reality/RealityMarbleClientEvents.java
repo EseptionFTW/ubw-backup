@@ -1,4 +1,4 @@
-package net.eseption.unlimited_blade_works.data;
+package net.eseption.unlimited_blade_works.data.reality;
 
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;

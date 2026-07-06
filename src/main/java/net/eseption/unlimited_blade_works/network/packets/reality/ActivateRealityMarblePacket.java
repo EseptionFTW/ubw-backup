@@ -1,12 +1,9 @@
-package net.eseption.unlimited_blade_works.network.packets;
+package net.eseption.unlimited_blade_works.network.packets.reality;
 
 import net.eseption.unlimited_blade_works.capability.UBWPlayerCapabilityProvider;
-import net.eseption.unlimited_blade_works.data.RealityMarbleHandler;
-import net.eseption.unlimited_blade_works.data.RealityMarbleManager;
-import net.eseption.unlimited_blade_works.data.RealityMarbleSession;
-import net.eseption.unlimited_blade_works.data.arena.ArenaManager;
+import net.eseption.unlimited_blade_works.data.reality.RealityMarbleHandler;
+import net.eseption.unlimited_blade_works.data.reality.RealityMarbleManager;
 import net.eseption.unlimited_blade_works.data.chant.ChantManager;
-import net.eseption.unlimited_blade_works.data.chant.ChantParticles;
 import net.eseption.unlimited_blade_works.data.chant.ChantSession;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,9 +24,15 @@ public class ActivateRealityMarblePacket {
         context.get().enqueueWork(() -> {
             ServerPlayer player = context.get().getSender();
             if (player != null) {
-                System.out.println("RMPACKET");
 
                 ChantSession session = ChantManager.get(player);
+
+                //IS on Cooldown
+                var cdr = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
+
+                if(cdr.getCooldown() > 0) {
+                    return;
+                }
 
                 //is inside and is owner
                 if (RealityMarbleManager.isOwner(player)) {

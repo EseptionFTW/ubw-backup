@@ -3,19 +3,26 @@ package net.eseption.unlimited_blade_works.event;
 import net.eseption.unlimited_blade_works.Unlimited_blade_works;
 import net.eseption.unlimited_blade_works.capability.UBWPlayerCapabilityProvider;
 import net.eseption.unlimited_blade_works.data.chant.ChantParticles;
+import net.eseption.unlimited_blade_works.entity.ModEntities;
 import net.eseption.unlimited_blade_works.network.ModMessages;
-import net.eseption.unlimited_blade_works.network.packets.ActivateRealityMarblePacket;
-import net.eseption.unlimited_blade_works.network.packets.ChantStatePacket;
+import net.eseption.unlimited_blade_works.network.packets.reality.ActivateRealityMarblePacket;
+import net.eseption.unlimited_blade_works.network.packets.reality.ChantStatePacket;
+import net.eseption.unlimited_blade_works.network.packets.trace.FireProjectionPacket;
+import net.eseption.unlimited_blade_works.network.packets.trace.TraceInventoryProjectPacket;
+import net.eseption.unlimited_blade_works.network.packets.trace.TraceOnPacket;
+import net.eseption.unlimited_blade_works.network.packets.trace.TraceWorldProjectPacket;
+import net.eseption.unlimited_blade_works.trace.gui.TraceListScreen;
 import net.eseption.unlimited_blade_works.util.KeyBindingUtils;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.lwjgl.glfw.GLFW;
 
 
 public class ClientEvents {
@@ -37,21 +44,27 @@ public class ClientEvents {
             }
 
             if (KeyBindingUtils.ACTIVATE_TRACE_ON.consumeClick()) {
-                ChantParticles.chantAura(minecraft.player);
+                ModMessages.sendToServer(new TraceOnPacket());
+                ChantParticles.chantStart(minecraft.player);;
             }
 
             if (KeyBindingUtils.OPEN_TRACE_LIST.consumeClick()) {
-                ChantParticles.chantStart(minecraft.player);
+                minecraft.setScreen(new TraceListScreen(minecraft.player));
             }
 
             if (KeyBindingUtils.CONSTRUCT_WEAPON.consumeClick()) {
-
+                ModMessages.sendToServer(new TraceInventoryProjectPacket());
+                ChantParticles.chantStart(minecraft.player);
             }
 
             if (KeyBindingUtils.CONSTRUCT_PROJECTIONS.consumeClick()) {
+                ModMessages.sendToServer(new TraceWorldProjectPacket());
+            }
+
+            if (KeyBindingUtils.FIRE_PROJECTIONS.consumeClick()) {
+                ModMessages.sendToServer(new FireProjectionPacket());
             }
         }
-
 
         //stop packet activation on release
         private static boolean wasHolding = false;
@@ -73,31 +86,37 @@ public class ClientEvents {
 
             boolean holdingNow = KeyBindingUtils.START_STOP_UBW.isDown();
 
+
             if (holdingNow != wasHolding) {
                 if(holdingNow) {
                     ModMessages.sendToServer(new ChantStatePacket(true));
                     ModMessages.sendToServer(new ActivateRealityMarblePacket());
+
                 } else {
                     ModMessages.sendToServer(new ChantStatePacket(false));
                 }
+
                 wasHolding = holdingNow;
             }
 
-            //will change
-            if (holdingNow) {
-                ChantParticles.chantAura(player);
+            //If not on cooldown will play effects (will change to server event)
+            var ubw = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
+            if (ubw == null) return;
+
+            if (ubw.getCooldown() <= 0) {
+                if (holdingNow) {
+                    ChantParticles.chantAura(player);
+                }
             }
-        }
-    }
 
-    @Mod.EventBusSubscriber(modid = Unlimited_blade_works.MODID, value = Dist.CLIENT)
-    public class ClientParticleRenders {
-
-        @SubscribeEvent
-        public static void onClientTick(TickEvent.ClientTickEvent event) {
 
         }
 
+        /*@SubscribeEvent
+        public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+
+            event.registerEntityRenderer(ModEntities.SCALABLE_EXPLOSION.get(), NoopRenderer::new);
+        }*/
     }
 
     @Mod.EventBusSubscriber(modid = Unlimited_blade_works.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -110,6 +129,17 @@ public class ClientEvents {
             event.register(KeyBindingUtils.OPEN_TRACE_LIST);
             event.register(KeyBindingUtils.CONSTRUCT_WEAPON);
             event.register(KeyBindingUtils.CONSTRUCT_PROJECTIONS);
+            event.register(KeyBindingUtils.FIRE_PROJECTIONS);
         }
+    }
+
+    @Mod.EventBusSubscriber(modid = Unlimited_blade_works.MODID, value = Dist.CLIENT)
+    public class ClientParticleRenders {
+
+        @SubscribeEvent
+        public static void onClientTick(TickEvent.ClientTickEvent event) {
+
+        }
+
     }
 }

@@ -2,7 +2,10 @@ package net.eseption.unlimited_blade_works.capability;
 
 import net.eseption.unlimited_blade_works.data.arena.UBWType;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,9 +14,9 @@ public class UBWPlayerCapability {
 
     //Trace
 
-    private final List<ItemStack> tracedWeapons = new ArrayList<>();
-    private ItemStack currentTrace = ItemStack.EMPTY;
-    private final ItemStack[] quickTraces = new ItemStack[3]; //QuickTrace list of 3, can be duplicates?? don't want to throw a pair of cool swords
+    private List<ItemStack> tracedWeapons = new ArrayList<>();
+    private ItemStack currentTrace = ItemStack.EMPTY; //Items.IRON_SWORD.getDefaultInstance();
+    private ItemStack[] quickTraces = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY}; //QuickTrace list of 3, can be duplicates?? don't want to throw a pair of cool swords
     //mastery gives all applicable item stacks sharpness no glint!
     //item must have component attack damage? item must be Item not block, not consumable CTRN + H items
 
@@ -31,20 +34,22 @@ public class UBWPlayerCapability {
      */
 
     //Chanting
-    private boolean mastery = false;
+    private boolean mastery = true;
     private int cooldown = 0;
     private boolean ubwActive = false;
     private boolean holdingChantKey = false;
 
     //RealityMarble
-    private UBWType ubwType = UBWType.SHIROU; //reset to false
+    private UBWType ubwType = UBWType.ARCHER; //reset to false
     private boolean hasClashBuff = false; //rename to has buff for both inside and out buffing
-    private int duration = 30;
+    private int duration = 120 * 20;
     private boolean insideRealityMarble = false;
 
-
-
     public void copyData(UBWPlayerCapability currentData) {
+        this.tracedWeapons = currentData.tracedWeapons;
+        this.currentTrace = currentData.currentTrace;
+        this.quickTraces = currentData.quickTraces;
+
         this.ubwActive = currentData.ubwActive;
         this.ubwType = currentData.ubwType;
         this.hasClashBuff = currentData.hasClashBuff;
@@ -58,6 +63,18 @@ public class UBWPlayerCapability {
 
     public CompoundTag saveUBWNBT() {
         CompoundTag tag = new CompoundTag();
+
+        ListTag tracedList = new ListTag();
+        for (ItemStack stack : tracedWeapons) {tracedList.add(stack.save(new CompoundTag()));}
+
+        tag.put("TracedWeapons", tracedList);
+        tag.put("CurrentTrace", currentTrace.save(new CompoundTag()));
+
+        ListTag quickList = new ListTag();
+        for (ItemStack stack : quickTraces) {quickList.add(stack.save(new CompoundTag()));}
+
+        tag.put("QuickTraces", quickList);
+
 
         tag.putBoolean("UBW_Active", ubwActive);
 
@@ -73,7 +90,33 @@ public class UBWPlayerCapability {
         return tag;
     }
 
+    public CompoundTag saveTraceNBT() {
+        CompoundTag tag = new CompoundTag();
+
+        ListTag tracedList = new ListTag();
+        for (ItemStack stack : tracedWeapons) {tracedList.add(stack.save(new CompoundTag()));}
+
+        tag.put("TracedWeapons", tracedList);
+        tag.put("CurrentTrace", currentTrace.save(new CompoundTag()));
+
+        ListTag quickList = new ListTag();
+        for (ItemStack stack : quickTraces) {quickList.add(stack.save(new CompoundTag()));}
+
+        tag.put("QuickTraces", quickList);
+
+        return tag;
+    }
+
     public void loadUBWNBT(CompoundTag tag) {
+        tracedWeapons.clear();
+        ListTag tracedList = tag.getList("TracedWeapons", Tag.TAG_COMPOUND);
+        for (Tag t : tracedList) {tracedWeapons.add(ItemStack.of((CompoundTag) t));}
+
+        currentTrace = ItemStack.of(tag.getCompound("CurrentTrace"));
+
+        ListTag quickList = tag.getList("QuickTraces", Tag.TAG_COMPOUND);
+        for (int i = 0; i < quickTraces.length && i < quickList.size(); i++) {
+            quickTraces[i] = ItemStack.of((CompoundTag) quickList.get(i));}
 
         ubwActive = tag.getBoolean("UBW_Active");
 
@@ -95,6 +138,21 @@ public class UBWPlayerCapability {
         insideRealityMarble = tag.getBoolean("insideRM");
         mastery = tag.getBoolean("Mastery");
         holdingChantKey = tag.getBoolean("ChantHeld");
+    }
+
+    public void loadTraceNBT(CompoundTag tag) {
+        tracedWeapons.clear();
+        ListTag tracedList = tag.getList("TracedWeapons", Tag.TAG_COMPOUND);
+        for (Tag t : tracedList) {
+            tracedWeapons.add(ItemStack.of((CompoundTag) t));
+        }
+
+        currentTrace = ItemStack.of(tag.getCompound("CurrentTrace"));
+
+        ListTag quickList = tag.getList("QuickTraces", Tag.TAG_COMPOUND);
+        for (int i = 0; i < quickTraces.length && i < quickList.size(); i++) {
+            quickTraces[i] = ItemStack.of((CompoundTag) quickList.get(i));
+        }
     }
 
     public boolean isUbwActive() {
@@ -121,6 +179,7 @@ public class UBWPlayerCapability {
         this.hasClashBuff = hasClashBuff;
     }
 
+    //4 usages
     public int getCooldown() {
         return cooldown;
     }
@@ -159,5 +218,51 @@ public class UBWPlayerCapability {
 
     public void setHoldingChantKey(boolean holdingChantKey) {
         this.holdingChantKey = holdingChantKey;
+    }
+
+    public List<ItemStack> getTracedWeapons() {
+        return tracedWeapons;
+    }
+
+    public void addTracedWeapons(ItemStack itemStack) {
+        tracedWeapons.add(itemStack);
+    }
+
+    public void setAllTracedWeapons(List<ItemStack> stacks) {
+        this.tracedWeapons = stacks;
+    }
+
+    public void removeTracedWeapons(ItemStack itemStack) {
+        tracedWeapons.remove(itemStack);
+    }
+
+    public ItemStack getCurrentTrace() {
+        return currentTrace;
+    }
+
+    public void setCurrentTrace(ItemStack currentTrace) {
+        this.currentTrace = currentTrace;
+    }
+
+    public ItemStack getQuickTraceAt(int i) {
+        return quickTraces[i];
+    }
+
+    public ItemStack[] getQuickTraces() {
+        return quickTraces;
+    }
+
+    public void setQuickTrace(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= quickTraces.length) return;
+        quickTraces[slot] = stack.copy();
+    }
+
+    public void setAllQuickTrace(ItemStack[] stacks) {
+        this.quickTraces = stacks;
+    }
+
+    public void clearQuickTraceAt(int slot) {
+        if (slot < 0 || slot >= quickTraces.length) return;
+        quickTraces[slot] = ItemStack.EMPTY;
     }
 }

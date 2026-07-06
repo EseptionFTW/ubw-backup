@@ -1,11 +1,12 @@
 package net.eseption.unlimited_blade_works.util;
 
-import net.eseption.unlimited_blade_works.data.RealityMarbleManager;
-import net.eseption.unlimited_blade_works.data.RealityMarbleSession;
+import net.eseption.unlimited_blade_works.capability.UBWPlayerCapabilityProvider;
+import net.eseption.unlimited_blade_works.data.reality.RealityMarbleManager;
+import net.eseption.unlimited_blade_works.data.reality.RealityMarbleSession;
 import net.eseption.unlimited_blade_works.data.arena.ArenaInstance;
 import net.eseption.unlimited_blade_works.data.arena.ArenaManager;
 import net.eseption.unlimited_blade_works.network.ModMessages;
-import net.eseption.unlimited_blade_works.network.packets.RealityMarbleClientEffectsSyncPacket;
+import net.eseption.unlimited_blade_works.network.packets.reality.RealityMarbleClientEffectsSyncPacket;
 import net.eseption.unlimited_blade_works.worldgen.dimension.ModDimensions;
 import net.eseption.unlimited_blade_works.worldgen.teleport.RealityMarbleTeleporter;
 import net.minecraft.server.level.ServerLevel;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.Entity;
 
 import java.util.UUID;
 
+//correct deloading of caster sword entities
 public class RealityMarbleUtils {
 
     public static void deconstructMarble(ServerPlayer caster) {
@@ -45,6 +47,23 @@ public class RealityMarbleUtils {
             }
         }
 
+        //before caster to ensure no deloads
+        //Gets all remaining entities and discards (delete using caster UUID and entity typing)
+
+        //was broken due to duplicate UBW PlayerLogouts, will check later
+        try {
+            for (Entity entity : marbleLevel.getAllEntities()) {
+                if (entity == null) return;
+                //check entity type
+                //get entity data == caster.UUID
+                entity.discard();
+            }
+        } catch (ArrayIndexOutOfBoundsException e) {
+            return;
+            //throw new RuntimeException(e);
+        }
+
+
         //Returns caster
         returnPlayer(caster);
 
@@ -71,10 +90,32 @@ public class RealityMarbleUtils {
         //Remove Session
         RealityMarbleManager.onLeave(player);
 
-        //clear capability for caster vs player
-        //(deactivate UBW vs deactivate UBW buff)#
-        //cooldown high vs cooldown lower e.g 60 vs 40
-        //send fog // send packets
+        var ubw = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
+
+        if (ubw.isUbwActive() || ubw.isHasClashBuff()) {
+            switch (ubw.getUbwType()) {
+
+                //Change Archers After Testing
+                case ARCHER -> {
+                    ubw.setCooldown(15 * 20);
+                    ubw.setDuration(60 * 20);
+                }
+                case SHIROU -> {
+                    ubw.setCooldown(90 * 20);
+                    ubw.setDuration(60 * 20);
+                }
+                case OATH_UNDER_SNOW -> {
+                    ubw.setCooldown(75 * 20);
+                    ubw.setDuration(60 * 20);
+                }
+            }
+        }
+
+        ubw.setInsideRealityMarble(false);
+        ubw.setUbwActive(false);
+        ubw.setHasClashBuff(false);
+
+        //send packets
 
         //Fog renderer starts up
         ModMessages.sendToPlayer(

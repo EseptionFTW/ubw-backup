@@ -1,19 +1,27 @@
 package net.eseption.unlimited_blade_works.data.arena;
 
+import net.eseption.unlimited_blade_works.capability.UBWPlayerCapabilityProvider;
+import net.eseption.unlimited_blade_works.entity.sword.RMSwordEntity;
+import net.eseption.unlimited_blade_works.worldgen.dimension.ModDimensions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
 
+//gear zone deletion, sword placement
 public class ArenaGenerator {
 
     // Y 135-106 SKY (AIR / DECOR / SKY)
@@ -24,9 +32,9 @@ public class ArenaGenerator {
     // Y 95- BEDROCK
 
     private static final int ARENA_RADIUS = 75;
-    private static final int CLEAR_TOP_Y = 103; //for the gears to be destroyed
+    private static final int CLEAR_TOP_Y = 104; //for the gears to be destroyed
     private static final int CLEAR_BOTTOM_Y = 101;
-    private static final int GROUND_BUFFER = 3;
+    private static final int MAX_GROUND_SWORDS = 125;
 
     private static final int GEAR_SIZE_X = 32;
     private static final int GEAR_SIZE_Y = 32;
@@ -35,6 +43,7 @@ public class ArenaGenerator {
     public static void generate(ServerLevel level, ArenaInstance arenaInstance) {
 
        clearArena(level, arenaInstance);
+       placeSwords(level, arenaInstance);
        // clearGearZones(level, arenaInstance);
 
         switch (arenaInstance.getUBWType()) {
@@ -137,37 +146,6 @@ public class ArenaGenerator {
         }
     }
 
-    /*private static void pasteHill(ServerLevel level, ArenaInstance arenaInstance) {
-
-        Vec3 center = arenaInstance.getCenter();
-
-        BlockPos origin = new BlockPos(
-                (int) center.x - 12,
-                (int) center.y - 5,
-                (int) center.z - 12
-        );
-
-        var structureManager = level.getStructureManager();
-        Optional<StructureTemplate> holder = structureManager.get(new ResourceLocation("ubw", arenaInstance.ubwType.structure));
-
-        if (holder.isEmpty()) return;
-
-        var hillTemplate = holder.get();
-
-        StructurePlaceSettings settings = new StructurePlaceSettings()
-                .setIgnoreEntities(true)
-                .setKnownShape(true);
-
-        hillTemplate.placeInWorld(
-                level,
-                origin,
-                origin,
-                settings,
-                level.random,
-                2
-        );
-    }*/
-
     private static void generateArcherArena(ServerLevel level, ArenaInstance arenaInstance) {
         //clearArena(level, arenaInstance);
 
@@ -175,17 +153,15 @@ public class ArenaGenerator {
 
         pasteHill(level, arenaInstance);
 
-        //placeGearZones(level, arenaInstance);
-
         placeArcherDecorations(level, arenaInstance);
     }
 
     private static void placeArcherDecorations(ServerLevel level, ArenaInstance arenaInstance) {
-
+        //placeGearZones(level, arenaInstance);
     }
 
     private static void generateShirouArena(ServerLevel level, ArenaInstance arenaInstance) {
-        clearArena(level, arenaInstance);
+        //clearArena(level, arenaInstance);
 
         generateFloor(level, arenaInstance);
 
@@ -436,7 +412,53 @@ public class ArenaGenerator {
         }
     }
 
-    private static void populateSwords(ServerLevel level, ArenaInstance arenaInstance) {
+    private static void placeSwords(ServerLevel level, ArenaInstance arenaInstance) {
+        ServerPlayer player = level.getServer().getPlayerList().getPlayer(arenaInstance.getCasterUUID());
 
+        var ubw = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
+        if (ubw == null) return;
+
+        if (ubw.getTracedWeapons().isEmpty()) {return;}
+
+        RandomSource random = level.getRandom();
+
+        //rough for loop for making under 125 swords
+        for (int i = 0; i < 100; i++) {
+
+            ItemStack weapon = ubw.getTracedWeapons().get(random.nextInt(ubw.getTracedWeapons().size()));
+
+            //Get Random XYZ in circular formation
+            double angle = random.nextDouble() * Math.PI * 2;
+            double radius = Math.sqrt(random.nextDouble()) * 25;
+
+            double x = arenaInstance.getCenter().x + Math.cos(angle) * radius;
+            double z = arenaInstance.getCenter().z + Math.sin(angle) * radius;
+
+            BlockPos top = level.getHeightmapPos(
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    new BlockPos((int) x, 0,(int) z)
+            );
+
+            Vec3 pos = new Vec3(x,top.getY() + 1.5d, z);
+
+            RMSwordEntity rmSword = new RMSwordEntity(
+                    player.server.getLevel(ModDimensions.REALITY_MARBLE),
+                    pos,
+                    player,
+                    weapon,
+                    Vec3.ZERO,
+                    true
+            );
+
+            //Set Rotation
+            //rmSword.setYRot(random.nextFloat()*360f);
+            //rmSword.setXRot();
+
+            rmSword.setGrounded(true);
+            rmSword.setCaster(player.getUUID());
+            player.server.getLevel(ModDimensions.REALITY_MARBLE).addFreshEntity(rmSword);
+            i++;
+
+        }
     }
 }

@@ -1,8 +1,9 @@
-package net.eseption.unlimited_blade_works.data;
+package net.eseption.unlimited_blade_works.data.reality;
 
+import net.eseption.unlimited_blade_works.capability.UBWPlayerCapabilityProvider;
 import net.eseption.unlimited_blade_works.data.arena.*;
 import net.eseption.unlimited_blade_works.network.ModMessages;
-import net.eseption.unlimited_blade_works.network.packets.RealityMarbleClientEffectsSyncPacket;
+import net.eseption.unlimited_blade_works.network.packets.reality.RealityMarbleClientEffectsSyncPacket;
 import net.eseption.unlimited_blade_works.util.RealityMarbleUtils;
 import net.eseption.unlimited_blade_works.worldgen.dimension.ModDimensions;
 import net.eseption.unlimited_blade_works.worldgen.teleport.RealityMarbleTeleporter;
@@ -18,15 +19,18 @@ import java.util.UUID;
 
 public class RealityMarbleHandler {
 
-    private static int NEXT_ARENA_ID = 0 ;
+    private static int NEXT_ARENA_ID = 0;
+    private static UBWType ubwType = null;
 
     public static void activateEnterWithNearbyLiving(ServerPlayer caster) {
         ServerLevel targetLevel = caster.server.getLevel(ModDimensions.REALITY_MARBLE);
         if (targetLevel == null) return;
 
+        caster.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).ifPresent(ubw -> ubwType = ubw.getUbwType());
+
         ArenaInstance arena = ArenaManager.createArena(
                 caster.getUUID(),
-                UBWType.SHIROU
+                ubwType
         );
 
         ArenaGenerator.generate(
@@ -90,6 +94,14 @@ public class RealityMarbleHandler {
         player.changeDimension(
                 targetLevel,
                 new RealityMarbleTeleporter(arenaCenter));
+
+        //Sets Capability
+        var ubw = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
+
+        ubw.setInsideRealityMarble(true);
+        ubw.setUbwActive(true);
+        ubw.setHasClashBuff(false);
+        ubw.setCooldown(10 * 20);
     }
 
     public static void exit(ServerPlayer player) {

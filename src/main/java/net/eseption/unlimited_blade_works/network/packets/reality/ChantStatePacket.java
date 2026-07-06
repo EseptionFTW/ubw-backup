@@ -1,4 +1,4 @@
-package net.eseption.unlimited_blade_works.network.packets;
+package net.eseption.unlimited_blade_works.network.packets.reality;
 
 import net.eseption.unlimited_blade_works.capability.UBWPlayerCapabilityProvider;
 import net.minecraft.network.FriendlyByteBuf;
@@ -40,5 +40,6 @@ public class ChantStatePacket {
                         ubw.setHoldingChantKey(isHoldingKey);
                     });
         });
+        context.get().setPacketHandled(true);
     }
 }
