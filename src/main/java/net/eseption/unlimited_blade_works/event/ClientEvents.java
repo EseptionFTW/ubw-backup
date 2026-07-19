@@ -1,6 +1,7 @@
 package net.eseption.unlimited_blade_works.event;
 
 import net.eseption.unlimited_blade_works.Unlimited_blade_works;
+import net.eseption.unlimited_blade_works.capability.UBWPlayerCapability;
 import net.eseption.unlimited_blade_works.capability.UBWPlayerCapabilityProvider;
 import net.eseption.unlimited_blade_works.data.chant.ChantParticles;
 import net.eseption.unlimited_blade_works.entity.ModEntities;
@@ -102,21 +103,18 @@ public class ClientEvents {
             //If not on cooldown will play effects (will change to server event)
             var ubw = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
             if (ubw == null) return;
+            
+            /*
+            if (ClientParticleUtil.isChanting)
 
-            if (ubw.getCooldown() <= 0) {
+            if (ubw.getCurrentMana() <= UBWPlayerCapability.UBW_DESTROY_THRESHOLD * 10) {
                 if (holdingNow) {
                     ChantParticles.chantAura(player);
                 }
             }
-
+            */
 
         }
-
-        /*@SubscribeEvent
-        public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-
-            event.registerEntityRenderer(ModEntities.SCALABLE_EXPLOSION.get(), NoopRenderer::new);
-        }*/
     }
 
     @Mod.EventBusSubscriber(modid = Unlimited_blade_works.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)

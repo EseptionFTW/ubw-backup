@@ -4,6 +4,8 @@ import net.eseption.unlimited_blade_works.Unlimited_blade_works;
 import net.eseption.unlimited_blade_works.network.packets.reality.ActivateRealityMarblePacket;
 import net.eseption.unlimited_blade_works.network.packets.reality.ChantStatePacket;
 import net.eseption.unlimited_blade_works.network.packets.reality.RealityMarbleClientEffectsSyncPacket;
+import net.eseption.unlimited_blade_works.network.packets.sync.SyncAllClientPacket;
+import net.eseption.unlimited_blade_works.network.packets.sync.SyncManaClientPacket;
 import net.eseption.unlimited_blade_works.network.packets.sync.SyncTraceClientPacket;
 import net.eseption.unlimited_blade_works.network.packets.trace.FireProjectionPacket;
 import net.eseption.unlimited_blade_works.network.packets.trace.TraceInventoryProjectPacket;
@@ -91,10 +93,23 @@ public class ModMessages {
                 FireProjectionPacket::handle
         );
 
+        //Sync
+        net.messageBuilder(SyncAllClientPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(SyncAllClientPacket::new)
+                .encoder(SyncAllClientPacket::toBytes)
+                .consumerMainThread(SyncAllClientPacket::handle)
+                .add();
+
        net.messageBuilder(SyncTraceClientPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
                .decoder(SyncTraceClientPacket::new)
                .encoder(SyncTraceClientPacket::toBytes)
                .consumerMainThread(SyncTraceClientPacket::handle)
+               .add();
+
+       net.messageBuilder(SyncManaClientPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+               .decoder(SyncManaClientPacket::new)
+               .encoder(SyncManaClientPacket::toBytes)
+               .consumerMainThread(SyncManaClientPacket::handle)
                .add();
 
     }

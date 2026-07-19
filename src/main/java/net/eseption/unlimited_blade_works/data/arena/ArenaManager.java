@@ -72,7 +72,6 @@ public class ArenaManager {
         ArenaInstance arena = ACTIVE_ARENAS.get(arenaID);
         if (arena == null) return;
 
-
         Vec3 center = arena.getCenter();
 
         double radius = 100;
@@ -141,8 +140,6 @@ public class ArenaManager {
             originalLevel.addFreshEntity(newEntity);
 
             entity.discard();
-
-
         }
 
         RealityMarbleManager.onLeave(entity);

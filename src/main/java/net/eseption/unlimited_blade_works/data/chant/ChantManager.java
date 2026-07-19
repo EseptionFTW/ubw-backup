@@ -15,15 +15,14 @@ public class ChantManager {
     private static final int TICKS_PER_LINE = 30;
     private static final Map<UUID, ChantSession> ACTIVE_CHANTS = new HashMap<>();
 
-    //starts chant by getting per UBW Type chant info and places particles
-    public static void startChant(ServerPlayer caster) {//, UBWType ubwType, boolean mastery) {
+    //starts chant by getting per UBW Type chant info and places some particles
+    public static void startChant(ServerPlayer caster) {
 
         //Stops constant button pressing from activating second chant
         if (ACTIVE_CHANTS.containsKey(caster.getUUID())) return;
 
         //change massive capability once chant data more centralised
         caster.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).ifPresent(ubw -> {
-
 
             String[] chants = ChantLines.getChant(ubw.getUbwType(), ubw.isMastery());
 
@@ -49,7 +48,7 @@ public class ChantManager {
 
             ServerLevel serverLevel = caster.serverLevel();
             //Sudden Flash
-            serverLevel.sendParticles(ParticleTypes.FLASH, caster.getX(), caster.getY() + 1.0, caster.getZ(), 10, 0.5, 0.5, 0.5, 0.0);
+            serverLevel.sendParticles(ParticleTypes.FLASH, caster.getX(), caster.getY() + 1.0, caster.getZ(), 10, 0.5, 0.5, 0.5, 0.1);
 
 
         });
@@ -89,6 +88,7 @@ public class ChantManager {
 
     public static void endChant(ServerPlayer caster) {
         ACTIVE_CHANTS.remove(caster.getUUID());
+        //summon particles
         RealityMarbleHandler.activateEnterWithNearbyLiving(caster);
     }
 }

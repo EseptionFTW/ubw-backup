@@ -10,6 +10,7 @@ import net.minecraftforge.fml.common.Mod;
 public class RealityMarbleFogGenerator {
 
 
+    //define fog colors
     @SubscribeEvent
     public static void onFogColor(ViewportEvent.ComputeFogColor event) {
 
@@ -37,6 +38,7 @@ public class RealityMarbleFogGenerator {
     }
 
 
+    //fading fog on load
     @SubscribeEvent
     public static void onFogRender(ViewportEvent.RenderFog event) {
         if(!RealityMarbleClientState.isInsideRM()) return;

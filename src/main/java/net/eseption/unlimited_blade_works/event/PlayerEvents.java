@@ -72,6 +72,12 @@ public class PlayerEvents {
             if (arena.getCasterUUID().equals(player.getUUID())) {
                 RealityMarbleUtils.deconstructMarble(player);
             }
+
+            //clear fog
+            ModMessages.sendToPlayer(
+                    new RealityMarbleClientEffectsSyncPacket(false, null),
+                    player
+            );
         }
     }
 
@@ -83,7 +89,13 @@ public class PlayerEvents {
 
         //Player Should Never Log Into The Reality Marble Without A Session.
         if (player.level().dimension() != ModDimensions.REALITY_MARBLE) return;
-        if (RealityMarbleManager.REALITY_MARBLE_SESSION_MAP.containsKey(player.getUUID())) return;
+        if (RealityMarbleManager.REALITY_MARBLE_SESSION_MAP.containsKey(player.getUUID())) {
+            //(in singleplayer) if owner leave manager so no duplicates or additional sessions can occur
+            if (RealityMarbleManager.isOwner(player)) {
+                RealityMarbleManager.onLeave(player);
+            }
+            return;
+        }
 
         ServerLevel overworld = player.server.overworld();
 
@@ -102,6 +114,7 @@ public class PlayerEvents {
                 new RealityMarbleTeleporter(targetPos)
         );
 
+        //clears fog
         ModMessages.sendToPlayer(
                 new RealityMarbleClientEffectsSyncPacket(false, null),
                 player
@@ -126,7 +139,7 @@ public class PlayerEvents {
                                 newData.setHasClashBuff(false);
                                 newData.setUbwActive(false);
                                 newData.setInsideRealityMarble(false);
-                                newData.setCooldown(60 * 20);
+                                newData.setCurrentMana(2500);
                             }
                         );
                     }

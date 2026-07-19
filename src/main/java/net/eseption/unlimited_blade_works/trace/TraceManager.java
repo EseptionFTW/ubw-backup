@@ -5,6 +5,7 @@ import net.eseption.unlimited_blade_works.entity.sword.RMSwordEntity;
 import net.eseption.unlimited_blade_works.network.ModMessages;
 import net.eseption.unlimited_blade_works.network.packets.sync.SyncTraceClientPacket;
 import net.eseption.unlimited_blade_works.util.ExplosionGeneratorUtil;
+import net.eseption.unlimited_blade_works.util.ManaUsageUtil;
 import net.eseption.unlimited_blade_works.util.PlayerRaycastUtils;
 import net.eseption.unlimited_blade_works.util.PlayerSyncUtil;
 import net.minecraft.network.chat.ChatType;
@@ -15,7 +16,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -74,10 +74,16 @@ public class TraceManager {
     }
 
     //creates trace in inventory or if shifting starts dual wielding
+    //Mana cost 25
     public static void projectTraceInventory(ServerPlayer player) {
 
         var ubw = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
         if (ubw == null) return;
+
+        //Mana
+        if (!ManaUsageUtil.consumeMana(ubw.getUbwType(), 10, player)) {
+            return; // Halted due to lack of mana
+        }
 
         //get current trace if not empty and apply changes based on player features
         if(!ubw.getCurrentTrace().isEmpty()) {
@@ -134,6 +140,12 @@ public class TraceManager {
         //if WeaponSpecialtyContainerUtil.contains(mainHandProjection)
         //if (mainHandProjection == ModItems.Kanshou_And_Byakuya) {} else {
 
+
+        //Mana
+        //if (!ManaUsageUtil.consumeMana(ubw.getUbwType(), 25, player)) {
+        //    return; // Halted due to lack of mana
+        //}
+
         //If both hands are empty sets items in hand to weapons
         if (player.getMainHandItem().getItem() == Items.AIR || player.getMainHandItem() == ItemStack.EMPTY &&
         player.getOffhandItem().getItem() == Items.AIR || player.getOffhandItem() == ItemStack.EMPTY) {
@@ -160,12 +172,18 @@ public class TraceManager {
 
     }
 
+    //change end
     public static void projectTraceWorld(ServerPlayer player) {
 
         var ubw = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
         if (ubw == null) return;
 
         if(ubw.getTracedWeapons().isEmpty()) return;
+
+        //Mana
+        if (!ManaUsageUtil.consumeMana(ubw.getUbwType(), 10*5, player)) {
+            return; // Halted due to lack of mana
+        }
 
         //Trace Number
         int traceAmount = 5;
@@ -182,7 +200,7 @@ public class TraceManager {
 
         ItemStack weaponProjection;
         //Need look correction
-        Vec3 playerLook = new Vec3(player.getXRot(), player.yBodyRot, 0);
+        Vec3 playerLook = player.getLookAngle(); //new Vec3(player.getXRot(), player.yBodyRot, 0);
 
         //Fires multiple of the same weapon from quick-slot 1, if shifting will fire from all quick-slots
         //currently not set to traced weapons for testing
@@ -201,25 +219,28 @@ public class TraceManager {
                         }
                     }
 
-                    //correct weapon summoning
-                    RMSwordEntity rmProjection = new RMSwordEntity(
-                            player.level(),
-                            randomPosition(player),
-                            player,
-                            weaponProjection,
-                            playerLook,
-                            false
-                    );
-                    rmProjection.setLookDirection(playerLook);
-                    //particle effect at location
-                    player.level().addFreshEntity(rmProjection);
+                    if (!player.level().isClientSide()) {
+
+                        //correct weapon summoning
+                        RMSwordEntity rmProjection = new RMSwordEntity(
+                                player.level(),
+                                randomPosition(player),
+                                player,
+                                weaponProjection,
+                                new Vec3(player.getYRot(), player.getXRot(), 0),
+                                false
+                        );
+                        //particle effect at location
+                        player.level().addFreshEntity(rmProjection);
+                    }
                 }
             }
         //if shifting
         } else {
-            for (int i = 0; i < traceAmount; i++) {
+            for (int i = 0; i < 1; i++) {
                 //random projection from list
-                weaponProjection = ubw.getQuickTraceAt(random.nextInt(ubw.getQuickTraces().length)).copy(); //ubw.getTracedWeapons().get(random.nextInt(ubw.getTracedWeapons().size()));
+                //weaponProjection = ubw.getQuickTraceAt(random.nextInt(ubw.getQuickTraces().length)).copy();
+                weaponProjection = ubw.getTracedWeapons().get(random.nextInt(ubw.getTracedWeapons().size()));
 
                 //ensures weapon is not air
                 if (weaponProjection != ItemStack.EMPTY) {
@@ -232,19 +253,20 @@ public class TraceManager {
                         }
                     }
 
-                    //weapon summoning
-                    RMSwordEntity rmProjection = new RMSwordEntity(
-                            player.level(),
-                            randomPosition(player),
-                            player,
-                            weaponProjection,
-                            playerLook,
-                            false
-                    );
-                    rmProjection.setLookDirection(playerLook);
-                    //particle effect at location
-                    player.level().addFreshEntity(rmProjection);
-                    player.displayClientMessage(Component.literal("Trace On: Production Complete, Projections Stand By"), true);
+                    if (!player.level().isClientSide()) {
+                        //weapon summoning
+                        RMSwordEntity rmProjection = new RMSwordEntity(
+                                player.level(),
+                                randomPosition(player),
+                                player,
+                                weaponProjection,
+                                new Vec3(player.getYRot(), player.getXRot(), 0),
+                                false
+                        );
+
+                        player.level().addFreshEntity(rmProjection);
+                    }
+                        player.displayClientMessage(Component.literal("Trace On: Production Complete, Projections Stand By"), true);
                 }
             }
         }
@@ -265,6 +287,7 @@ public class TraceManager {
         return new Vec3(x, y, z);
     }
 
+    //change
     //fires nearby projections at delay unless shifting then fires at once
     public static void fireNearbyProjections(ServerPlayer player) {
         //default and augmented ranges for sword projection manipulation
@@ -301,16 +324,16 @@ public class TraceManager {
                 swordEntity.setTarget(entity);
             } else {
                 swordEntity.setDeltaMovement(player.getLookAngle());
-                swordEntity.setLookDirection(player.getLookAngle());
+                //swordEntity.setLookDirection(player.getLookAngle());
             }
 
             //fires based on a delay and if UBW is active reduces said delay, if shifting fire all at once
             if (!player.isShiftKeyDown()) {
                 delay += ubw.isUbwActive() ? 1 : 2;
                 swordEntity.setFireDelay(delay);
-                swordEntity.fire();
+                swordEntity.fire(entity);
             } else {
-                swordEntity.fire();
+                swordEntity.fire(entity);
             }
         }
 
@@ -322,7 +345,7 @@ public class TraceManager {
         if (ubw == null) return;
         ubw.setCurrentTrace(weapon);
         //update on client
-        PlayerSyncUtil.traceSync(player);
+        PlayerSyncUtil.syncTrace(player);
     }
 
     public static void setQuickTrace(ServerPlayer player, ItemStack weapon, int i) {
@@ -330,7 +353,7 @@ public class TraceManager {
         if (ubw == null) return;
         ubw.setQuickTrace(i, weapon);
         //update on client
-        PlayerSyncUtil.traceSync(player);
+        PlayerSyncUtil.syncTrace(player);
     }
 
     public static void removeQuickTrace(ServerPlayer player, int i) {
@@ -338,7 +361,7 @@ public class TraceManager {
         if (ubw == null) return;
         ubw.setQuickTrace(i, ItemStack.EMPTY);
         //update on client
-        PlayerSyncUtil.traceSync(player);
+        PlayerSyncUtil.syncTrace(player);
     }
 
 }

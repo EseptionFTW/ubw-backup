@@ -13,37 +13,27 @@ import java.util.List;
 public class UBWPlayerCapability {
 
     //Trace
-
     private List<ItemStack> tracedWeapons = new ArrayList<>();
     private ItemStack currentTrace = ItemStack.EMPTY; //Items.IRON_SWORD.getDefaultInstance();
-    private ItemStack[] quickTraces = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY}; //QuickTrace list of 3, can be duplicates?? don't want to throw a pair of cool swords
-    //mastery gives all applicable item stacks sharpness no glint!
+    private ItemStack[] quickTraces = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
     //item must have component attack damage? item must be Item not block, not consumable CTRN + H items
 
-    /*
-    Screen layout
-    regular screen that displays item stack of trance items
-    click on (mouseX, MouseY) for popup
-    Choose
-    Save As Current Trace
-    Add To Quick Trace
-    Remove From Trace?? (Instead make the container scrollable?
-    Cancel
-
-    Sidebar with list of quicktrace
-     */
-
     //Chanting
-    private boolean mastery = true;
+    private boolean mastery = false;
     private int cooldown = 0;
     private boolean ubwActive = false;
     private boolean holdingChantKey = false;
 
     //RealityMarble
-    private UBWType ubwType = UBWType.ARCHER; //reset to false
+    //isUnlocked?
+    private UBWType ubwType = null;
     private boolean hasClashBuff = false; //rename to has buff for both inside and out buffing
-    private int duration = 120 * 20;
     private boolean insideRealityMarble = false;
+
+    //Mana
+    private int currentMana = 2500;
+    private int maxMana = 2500;
+    public static final int UBW_DESTROY_THRESHOLD = 100;
 
     public void copyData(UBWPlayerCapability currentData) {
         this.tracedWeapons = currentData.tracedWeapons;
@@ -54,11 +44,13 @@ public class UBWPlayerCapability {
         this.ubwType = currentData.ubwType;
         this.hasClashBuff = currentData.hasClashBuff;
         this.cooldown = currentData.cooldown;
-        this.duration = currentData.duration;
 
         this.insideRealityMarble = currentData.insideRealityMarble;
         this.mastery = currentData.mastery;
         this.holdingChantKey = currentData.holdingChantKey;
+
+        this.currentMana = currentData.currentMana;
+        this.maxMana = currentData.maxMana;
     }
 
     public CompoundTag saveUBWNBT() {
@@ -75,17 +67,18 @@ public class UBWPlayerCapability {
 
         tag.put("QuickTraces", quickList);
 
-
         tag.putBoolean("UBW_Active", ubwActive);
 
         tag.putString("UBW_Type", ubwType == null ? "" : ubwType.name());
 
         tag.putBoolean("ClashBuff", hasClashBuff);
         tag.putInt("Cooldown", cooldown);
-        tag.putInt("Duration", duration);
         tag.putBoolean("insideRM", insideRealityMarble);
         tag.putBoolean("Mastery", mastery);
         tag.putBoolean("ChantHeld", holdingChantKey);
+
+        tag.putInt("Mana", currentMana);
+        tag.putInt("MaxMana", maxMana);
 
         return tag;
     }
@@ -103,6 +96,15 @@ public class UBWPlayerCapability {
         for (ItemStack stack : quickTraces) {quickList.add(stack.save(new CompoundTag()));}
 
         tag.put("QuickTraces", quickList);
+
+        return tag;
+    }
+
+    public CompoundTag saveManaNBT() {
+        CompoundTag tag = new CompoundTag();
+
+        tag.putInt("Mana", currentMana);
+        tag.putInt("MaxMana", maxMana);
 
         return tag;
     }
@@ -134,10 +136,12 @@ public class UBWPlayerCapability {
 
         hasClashBuff = tag.getBoolean("ClashBuff");
         cooldown = tag.getInt("Cooldown");
-        duration = tag.getInt("Duration");
         insideRealityMarble = tag.getBoolean("insideRM");
         mastery = tag.getBoolean("Mastery");
         holdingChantKey = tag.getBoolean("ChantHeld");
+
+        currentMana = tag.getInt("Mana");
+        maxMana = tag.getInt("MaxMana");
     }
 
     public void loadTraceNBT(CompoundTag tag) {
@@ -153,6 +157,12 @@ public class UBWPlayerCapability {
         for (int i = 0; i < quickTraces.length && i < quickList.size(); i++) {
             quickTraces[i] = ItemStack.of((CompoundTag) quickList.get(i));
         }
+    }
+
+    public void loadManaNBT(CompoundTag tag) {
+
+        currentMana = tag.getInt("Mana");
+        maxMana = tag.getInt("MaxMana");
     }
 
     public boolean isUbwActive() {
@@ -186,14 +196,6 @@ public class UBWPlayerCapability {
 
     public void setCooldown(int cooldown) {
         this.cooldown = cooldown;
-    }
-
-    public int getDuration() {
-        return duration;
-    }
-
-    public void setDuration(int duration) {
-        this.duration = duration;
     }
 
     public boolean isInsideRealityMarble() {
@@ -264,5 +266,21 @@ public class UBWPlayerCapability {
     public void clearQuickTraceAt(int slot) {
         if (slot < 0 || slot >= quickTraces.length) return;
         quickTraces[slot] = ItemStack.EMPTY;
+    }
+
+    public int getCurrentMana() {
+        return currentMana;
+    }
+
+    public void setCurrentMana(int currentMana) {
+        this.currentMana = currentMana;
+    }
+
+    public int getMaxMana() {
+        return maxMana;
+    }
+
+    public void setMaxMana(int maxMana) {
+        this.maxMana = maxMana;
     }
 }

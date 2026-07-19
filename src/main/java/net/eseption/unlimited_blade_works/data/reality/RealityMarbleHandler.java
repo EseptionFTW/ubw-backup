@@ -4,6 +4,7 @@ import net.eseption.unlimited_blade_works.capability.UBWPlayerCapabilityProvider
 import net.eseption.unlimited_blade_works.data.arena.*;
 import net.eseption.unlimited_blade_works.network.ModMessages;
 import net.eseption.unlimited_blade_works.network.packets.reality.RealityMarbleClientEffectsSyncPacket;
+import net.eseption.unlimited_blade_works.util.ManaUsageUtil;
 import net.eseption.unlimited_blade_works.util.RealityMarbleUtils;
 import net.eseption.unlimited_blade_works.worldgen.dimension.ModDimensions;
 import net.eseption.unlimited_blade_works.worldgen.teleport.RealityMarbleTeleporter;
@@ -26,8 +27,14 @@ public class RealityMarbleHandler {
         ServerLevel targetLevel = caster.server.getLevel(ModDimensions.REALITY_MARBLE);
         if (targetLevel == null) return;
 
-        caster.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).ifPresent(ubw -> ubwType = ubw.getUbwType());
+        var ubw = caster.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
+        if (ubw == null) return;
+        ubwType = ubw.getUbwType();
 
+        //mana cost
+        ManaUsageUtil.consumeMana(ubwType, 650, caster);
+
+        //creates arena
         ArenaInstance arena = ArenaManager.createArena(
                 caster.getUUID(),
                 ubwType
@@ -38,8 +45,7 @@ public class RealityMarbleHandler {
                 arena
         );
 
-        ArenaAtmosphereManager.applyAtmosphere(targetLevel, arena.ubwType);
-
+        //creates session logger
         RealityMarbleSession session = new RealityMarbleSession(
                 caster.level().dimension(),
                 caster.position(),
@@ -67,6 +73,11 @@ public class RealityMarbleHandler {
         //teleports caster
         casterEnter(caster, arena.center);
 
+        //Adds to arena (if not will break)
+        arena.entitiesInArena.add(caster.getUUID());
+
+        //Weather
+        ArenaAtmosphereManager.applyAtmosphere(caster.serverLevel(), arena.ubwType);
 
         //teleports entities with offset
         for (Entity entity : entities) {
@@ -95,19 +106,18 @@ public class RealityMarbleHandler {
                 targetLevel,
                 new RealityMarbleTeleporter(arenaCenter));
 
-        //Sets Capability
+        //Sets Capability and default vars
         var ubw = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
 
         ubw.setInsideRealityMarble(true);
         ubw.setUbwActive(true);
         ubw.setHasClashBuff(false);
-        ubw.setCooldown(10 * 20);
+        ubw.setCooldown(5 * 20);
     }
 
     public static void exit(ServerPlayer player) {
 
         RealityMarbleUtils.deconstructMarble(player);
-
     }
 
     //teleports entity inside UBW while ignoring players
@@ -118,7 +128,6 @@ public class RealityMarbleHandler {
 
         //collects UUID and assigns data to new created entity
         if (!(entity instanceof  ServerPlayer)) {
-
 
             //create entity and check null
             newEntity = entity.getType().create(targetLevel);

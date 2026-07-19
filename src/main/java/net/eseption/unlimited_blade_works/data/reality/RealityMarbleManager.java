@@ -24,13 +24,14 @@ public class RealityMarbleManager {
         return REALITY_MARBLE_SESSION_MAP.containsKey(entity.getUUID());
     }
 
-    //temp
+    //remove arenas
     public static void clearIfEmpty() {
         if (REALITY_MARBLE_SESSION_MAP.isEmpty()) {
             RealityMarbleHandler.resetArenaId();
         }
     }
 
+    //check owner based on session
     public static boolean isOwner(Entity entity) {
 
         RealityMarbleSession session = get(entity);
@@ -42,7 +43,7 @@ public class RealityMarbleManager {
         return arena.getCasterUUID().equals(entity.getUUID());
     }
 
-
+    //remove id
     public static void onLeave(Entity entity) {
         REALITY_MARBLE_SESSION_MAP.remove(entity.getUUID());
     }

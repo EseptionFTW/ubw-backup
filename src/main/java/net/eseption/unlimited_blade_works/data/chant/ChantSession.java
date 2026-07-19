@@ -42,6 +42,8 @@ public class ChantSession {
                 caster.level().players().forEach(p ->
                         p.displayClientMessage(Component.literal(chants[currentLine]), true));
 
+                //send particle effect
+
                 currentLine++;
 
                 //safety over check for chant completion
@@ -77,23 +79,3 @@ public class ChantSession {
         return completed;
     }
 }
-
-
-/* holding key?
-    yes
-        inactivity = 0
-
-        line timer--
-
-        if line timer == 0
-            say next line
-            particles
-            reset line timer
-
-    no
-        inactivity++
-
-        if inactivity > MAX_PAUSE
-            cancel chant
-
- */

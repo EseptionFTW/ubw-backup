@@ -1,5 +1,6 @@
 package net.eseption.unlimited_blade_works.network.packets.reality;
 
+import net.eseption.unlimited_blade_works.capability.UBWPlayerCapability;
 import net.eseption.unlimited_blade_works.capability.UBWPlayerCapabilityProvider;
 import net.eseption.unlimited_blade_works.data.reality.RealityMarbleHandler;
 import net.eseption.unlimited_blade_works.data.reality.RealityMarbleManager;
@@ -27,34 +28,34 @@ public class ActivateRealityMarblePacket {
 
                 ChantSession session = ChantManager.get(player);
 
-                //IS on Cooldown
+                //Has enough mana
                 var cdr = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
 
-                if(cdr.getCooldown() > 0) {
+                //Has 1000 mana or temp cooldown is on
+                if(cdr.getCurrentMana() < UBWPlayerCapability.UBW_DESTROY_THRESHOLD * 10 || cdr.getCooldown() > 0) {
                     return;
-                }
+                } else {
 
-                //is inside and is owner
-                if (RealityMarbleManager.isOwner(player)) {
-                    RealityMarbleHandler.exit(player);
-                }
+                    //is inside and is owner
+                    if (RealityMarbleManager.isOwner(player)) {
+                        RealityMarbleHandler.exit(player);
+                    }
 
-                //is inside and not owner
-                if(!RealityMarbleManager.isOwner(player) && RealityMarbleManager.isInside(player)) {
-                    player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW)
-                            .ifPresent(ubw -> ubw.setHasClashBuff(true));
-                }
+                    //is inside and not owner
+                    if (!RealityMarbleManager.isOwner(player) && RealityMarbleManager.isInside(player)) {
+                        cdr.setHasClashBuff(true);
+                        //Other Logic
+                    }
 
-                //is outside and is chanting
-                if(session != null && session.isChanting()) {
-                    System.out.println("Chanting");
-                    return;
-                }
+                    //is outside and is chanting
+                    if (session != null && session.isChanting()) {
+                        return;
+                    }
 
-                //is outside and not chanting
-                if(session == null) {
-                    System.out.println("Started");
-                    ChantManager.startChant(player);
+                    //is outside and not chanting
+                    if (session == null) {
+                        ChantManager.startChant(player);
+                    }
                 }
 
             }});

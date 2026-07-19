@@ -9,6 +9,7 @@ import net.eseption.unlimited_blade_works.network.ModMessages;
 import net.eseption.unlimited_blade_works.network.packets.reality.RealityMarbleClientEffectsSyncPacket;
 import net.eseption.unlimited_blade_works.worldgen.dimension.ModDimensions;
 import net.eseption.unlimited_blade_works.worldgen.teleport.RealityMarbleTeleporter;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -20,7 +21,6 @@ import java.util.UUID;
 public class RealityMarbleUtils {
 
     public static void deconstructMarble(ServerPlayer caster) {
-
         //Collects Session, Arena, Level and Original Level
         RealityMarbleSession session = RealityMarbleManager.get(caster);
         if (session == null) return;
@@ -40,6 +40,7 @@ public class RealityMarbleUtils {
             Entity entity = marbleLevel.getEntity(entityID);
             if (entity != null) {
                 if (entity instanceof ServerPlayer player) {
+                    //returns all players
                     returnPlayer(player);
                 } else {
                     ArenaManager.releaseEntity(entity);
@@ -63,15 +64,13 @@ public class RealityMarbleUtils {
             //throw new RuntimeException(e);
         }
 
-
-        //Returns caster
-        returnPlayer(caster);
-
         //Remove Arena
         ArenaManager.safeReleaseArena(arenaID);
 
         //Clear All Arenas If None Exist
         RealityMarbleManager.clearIfEmpty();
+
+        caster.displayClientMessage(Component.literal("The Reality Marble has collapsed!"), false);
     }
 
     public static void returnPlayer(ServerPlayer player) {
@@ -92,28 +91,10 @@ public class RealityMarbleUtils {
 
         var ubw = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
 
-        if (ubw.isUbwActive() || ubw.isHasClashBuff()) {
-            switch (ubw.getUbwType()) {
-
-                //Change Archers After Testing
-                case ARCHER -> {
-                    ubw.setCooldown(15 * 20);
-                    ubw.setDuration(60 * 20);
-                }
-                case SHIROU -> {
-                    ubw.setCooldown(90 * 20);
-                    ubw.setDuration(60 * 20);
-                }
-                case OATH_UNDER_SNOW -> {
-                    ubw.setCooldown(75 * 20);
-                    ubw.setDuration(60 * 20);
-                }
-            }
-        }
-
         ubw.setInsideRealityMarble(false);
         ubw.setUbwActive(false);
         ubw.setHasClashBuff(false);
+        ubw.setCooldown(5 * 20);
 
         //send packets
 

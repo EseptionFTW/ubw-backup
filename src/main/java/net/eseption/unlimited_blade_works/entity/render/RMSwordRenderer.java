@@ -9,10 +9,12 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.checkerframework.checker.units.qual.A;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -36,50 +38,23 @@ public class RMSwordRenderer extends EntityRenderer<RMSwordEntity> {
 
         //Orientation
         poseStack.pushPose();
-        //X,Y,Z
+        //X,Y,Z, center item
         poseStack.translate(0, 0.5, 0);
-
         //Scale
         poseStack.scale(2f, 2f, 2f);
 
-        //Check for default  value, spawn in UBW for default
+        //Check for default zero value, spawn in UBW for default
         if (swordEntity.isGrounded()) {
+            //Facing down
             poseStack.mulPose(Axis.XP.rotationDegrees(135));
             poseStack.mulPose(Axis.YP.rotationDegrees(-90));
-            poseStack.mulPose(Axis.ZP.rotationDegrees(0));
         } else {
 
-            //gets yaw and pitch of look direction via offsets
-            float yawY = swordEntity.getLookY();
-            float pitch = (-swordEntity.getLookX()) - 45;
+            float x = swordEntity.getLookX();
+            float y = swordEntity.getLookY();
 
-            if (yawY < 0) {
-                yawY += 360;
-            }
-
-            //(Direction East,North,W,S , Look Value)
-            //Direct
-            // 0    - -90
-            // 90   - 180
-            // 180  - 90
-            // 270  - -0
-
-            //inbetween values (Direction, Look Values)
-            // 0 - 90 -> (-90, -180)
-            // 90 - 180 -> (180, 90)
-            // 180 - 270 -> (90, 0)
-            // 270 - 0 -> (0, -90)
-
-            poseStack.mulPose(Axis.XP.rotationDegrees(0));
-            poseStack.mulPose(Axis.YP.rotationDegrees(yawY));// + randomYawOffset));
-            poseStack.mulPose(Axis.ZP.rotationDegrees(pitch));// + RandomPitchOffset));
-
-        }
-
-        if (swordEntity.getDeltaMovement() == Vec3.ZERO) {
-            poseStack.mulPose(Axis.XP.rotationDegrees(135));
-            poseStack.mulPose(Axis.YP.rotationDegrees(-90));
-            poseStack.mulPose(Axis.ZP.rotationDegrees(0));
+            poseStack.mulPose(Axis.YP.rotationDegrees(-x - 45));
+            poseStack.mulPose(Axis.XP.rotationDegrees(y + 90));
         }
 
         //render item
@@ -95,7 +70,6 @@ public class RMSwordRenderer extends EntityRenderer<RMSwordEntity> {
         );
 
         poseStack.popPose();
-        //super.render(swordEntity, yaw, partialTicks, poseStack, buffer, light);
     }
 
     //Item atlas for all textures

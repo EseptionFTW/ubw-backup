@@ -24,12 +24,12 @@ import java.util.Optional;
 //gear zone deletion, sword placement
 public class ArenaGenerator {
 
-    // Y 135-106 SKY (AIR / DECOR / SKY)
-    // Y 125 CLOUD LAYER
-    // Y 106 - 101 HILL
-    // Y 100 SURFACE (RED_SAND / SNOW)
-    // Y 99 - 96 SUPPORT (RED_SANDSTONE / PACKED_SNOW
-    // Y 95- BEDROCK
+    // Y 135 - SKY DECOR
+    // Y 125 - CLOUD LAYER
+    // Y 104 - 101 HILL
+    // Y 100 - SURFACE (RED_SAND)
+    // Y 99 - SUPPORT (RED_SANDSTONE)
+    // Y 98/97 - BEDROCK
 
     private static final int ARENA_RADIUS = 75;
     private static final int CLEAR_TOP_Y = 104; //for the gears to be destroyed
@@ -44,7 +44,7 @@ public class ArenaGenerator {
 
        clearArena(level, arenaInstance);
        placeSwords(level, arenaInstance);
-       // clearGearZones(level, arenaInstance);
+       clearGearZones(level, arenaInstance);
 
         switch (arenaInstance.getUBWType()) {
             case ARCHER -> generateArcherArena(level, arenaInstance);
@@ -157,7 +157,7 @@ public class ArenaGenerator {
     }
 
     private static void placeArcherDecorations(ServerLevel level, ArenaInstance arenaInstance) {
-        //placeGearZones(level, arenaInstance);
+        placeGearZones(level, arenaInstance);
     }
 
     private static void generateShirouArena(ServerLevel level, ArenaInstance arenaInstance) {
@@ -262,6 +262,10 @@ public class ArenaGenerator {
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
 
+                // Bedrock Y=97
+                pos.set(x, 97, z);
+                level.setBlock(pos, Blocks.BEDROCK.defaultBlockState(), 2);
+
                 // Bedrock Y=98
                 pos.set(x, 98, z);
                 level.setBlock(pos, Blocks.BEDROCK.defaultBlockState(), 2);
@@ -365,48 +369,44 @@ public class ArenaGenerator {
     }
 
     private static void clearGear(ServerLevel level, Vec3 center, int x, int y, int z, Rotation rotation) {
-
+        // Calculate the absolute world anchor point
         int startX = (int) center.x + x;
         int startY = y;
         int startZ = (int) center.z + z;
 
-        int minX = startX;
-        int maxX = startX + 31;
+        int minX = startX, maxX = startX;
+        int minY = startY, maxY = startY + 31; // All your structures consistently go up exactly 31 blocks
+        int minZ = startZ, maxZ = startZ;
 
-        int minZ = startZ;
-        int maxZ = startZ + 31;
-
+        // Map the boundaries exactly based on your NBT's true rotation behaviour
         switch (rotation) {
-
-            // South
-            case NONE -> {
-                minZ -= 3;
+            case NONE -> { // 0 degrees (South)
+                maxX = startX + 2;
+                maxZ = startZ + 31;
             }
-
-            // North
-            case CLOCKWISE_180 -> {
-                maxZ += 3;
+            case CLOCKWISE_180 -> { // 180 degrees (North)
+                minX = startX - 2;
+                minZ = startZ - 31;
             }
-
-            // East
-            case COUNTERCLOCKWISE_90 -> {
-                minX -= 3;
+            case COUNTERCLOCKWISE_90 -> { // 270 degrees (East)
+                maxX = startX + 31;
+                minZ = startZ - 2;
             }
-
-            // West
-            case CLOCKWISE_90 -> {
-                maxX += 3;
+            case CLOCKWISE_90 -> { // 90 degrees (West) - Included just in case
+                minX = startX - 31;
+                maxZ = startZ + 2;
             }
         }
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
+        // Iterate through the exact volume
         for (int px = minX; px <= maxX; px++) {
-            for (int py = startY; py < startY + 32; py++) {
+            for (int py = minY; py <= maxY; py++) {
                 for (int pz = minZ; pz <= maxZ; pz++) {
-
                     pos.set(px, py, pz);
-                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                    // Flag 2 | 16 prevents massive lighting/physics calculation spikes
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2 | 16);
                 }
             }
         }
@@ -423,13 +423,13 @@ public class ArenaGenerator {
         RandomSource random = level.getRandom();
 
         //rough for loop for making under 125 swords
-        for (int i = 0; i < 100; i++) {
+        for (int i = 0; i < 250; i++) {
 
             ItemStack weapon = ubw.getTracedWeapons().get(random.nextInt(ubw.getTracedWeapons().size()));
 
             //Get Random XYZ in circular formation
             double angle = random.nextDouble() * Math.PI * 2;
-            double radius = Math.sqrt(random.nextDouble()) * 25;
+            double radius = Math.sqrt(random.nextDouble()) * 60;
 
             double x = arenaInstance.getCenter().x + Math.cos(angle) * radius;
             double z = arenaInstance.getCenter().z + Math.sin(angle) * radius;
@@ -439,7 +439,7 @@ public class ArenaGenerator {
                     new BlockPos((int) x, 0,(int) z)
             );
 
-            Vec3 pos = new Vec3(x,top.getY() + 1.5d, z);
+            Vec3 pos = new Vec3(x,top.getY() + 0.0d, z);
 
             RMSwordEntity rmSword = new RMSwordEntity(
                     player.server.getLevel(ModDimensions.REALITY_MARBLE),
@@ -454,7 +454,7 @@ public class ArenaGenerator {
             //rmSword.setYRot(random.nextFloat()*360f);
             //rmSword.setXRot();
 
-            rmSword.setGrounded(true);
+            //rmSword.setGrounded(true);
             rmSword.setCaster(player.getUUID());
             player.server.getLevel(ModDimensions.REALITY_MARBLE).addFreshEntity(rmSword);
             i++;

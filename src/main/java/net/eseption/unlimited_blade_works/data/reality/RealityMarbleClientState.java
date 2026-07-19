@@ -16,14 +16,14 @@ public class RealityMarbleClientState {
 
     public static void onTick() {
         //goes from max to min value
-        float targetIntesnity = isInside ? 1f : 0f;
+        float targetIntensity = isInside ? 1f : 0f;
         //transition speed
         float speed = 0.01f;
 
-        if (fogIntensity < targetIntesnity) {
-            fogIntensity = Math.min(targetIntesnity, fogIntensity + speed);
-        } else if (fogIntensity > targetIntesnity) {
-            fogIntensity = Math.min(targetIntesnity, fogIntensity + 1 - speed);
+        if (fogIntensity < targetIntensity) {
+            fogIntensity = Math.min(targetIntensity, fogIntensity + speed);
+        } else if (fogIntensity > targetIntensity) {
+            fogIntensity = Math.min(targetIntensity, fogIntensity + 1 - speed);
         }
     }
 
