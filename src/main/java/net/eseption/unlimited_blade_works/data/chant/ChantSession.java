@@ -1,5 +1,6 @@
 package net.eseption.unlimited_blade_works.data.chant;
 
+import net.eseption.unlimited_blade_works.capability.UBWPlayerCapabilityProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -42,7 +43,13 @@ public class ChantSession {
                 caster.level().players().forEach(p ->
                         p.displayClientMessage(Component.literal(chants[currentLine]), true));
 
-                //send particle effect
+                //summons rho aias if shifting
+                if (currentLine == 0 && caster.isShiftKeyDown()) {
+                    var ubw = caster.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
+                    if (ubw == null) return;
+
+                    ChantManager.deployRhoAias(caster, ubw.getUbwType());
+                }
 
                 currentLine++;
 

@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -14,7 +15,10 @@ import java.util.List;
 
 public class TraceListScreen extends Screen {
 
-    private static final Component TITLE = Component.translatable("gui.unlimited_blade_works.trace_list_screen");
+    private static final Component TITLE = Component.translatable("gui.unlimited_blade_works.trace_list_screen.title");
+    private static final Component TRACES = Component.translatable("gui.unlimited_blade_works.trace_list_screen.traced_weapons");
+    private static final Component CURRENT_TRACES = Component.translatable("gui.unlimited_blade_works.trace_list_screen.current_traced");
+    private static final Component QUICK_TRACES = Component.translatable("gui.unlimited_blade_works.trace_list_screen.quick_traces");
     private static final ResourceLocation BACKGROUND = new ResourceLocation(Unlimited_blade_works.MODID, "textures/gui/trace_list_screen.png");
 
     private final int imageWidth, imageHeight;
@@ -59,14 +63,16 @@ public class TraceListScreen extends Screen {
         //super.render(graphics, mouseX, mouseY, partialTicks);
 
         //title
-        graphics.drawString(this.font, TITLE, this.leftPos + 63, this.topPos + 7, 0x404040, false);
-
+        graphics.drawString(this.font, TITLE, this.leftPos + 70, this.topPos + 7, 0x404040, false);
 
         //TraceList Item Renderer
         List<ItemStack> weaponList = ubw.getTracedWeapons();
 
-        int xOffset = 13;
-        int yOffset = 20;
+        int xOffset = 10;
+        int yOffset = 25;
+
+        //traced weapons
+        graphics.drawString(this.font, TRACES, this.leftPos + 10, this.topPos + 15, 0x404040, false);
 
         //5 x Y trace weapon grid
         for (int i = 0; i < weaponList.size(); i++) {
@@ -105,12 +111,29 @@ public class TraceListScreen extends Screen {
             }
         }
 
+        //CurrentTrace Item Renderer
+        ItemStack currentTrace = ubw.getCurrentTrace().copy();
+
+        int tracedX = this.leftPos + 100;
+        int tracedY = this.topPos + 50;
+
+        //current trace
+        graphics.drawString(this.font, CURRENT_TRACES, this.leftPos + 70, this.topPos + 70, 0x404040, false);
+
+        graphics.renderFakeItem(currentTrace, tracedX, tracedY);
+        if (mouseX >= tracedX && mouseX < tracedX + 16
+                && mouseY >= tracedY && mouseY < tracedY + 16) {
+            graphics.renderTooltip(this.font, currentTrace, mouseX, mouseY);
+        }
 
         //QuickTrace Item Renderer
         ItemStack[] quickTraces = ubw.getQuickTraces().clone();
 
         int xOff = 140;
         int yOff = 25;
+
+        //quick trace
+        graphics.drawString(this.font, QUICK_TRACES, this.leftPos + 107, this.topPos + 90, 0x404040, false);
 
         for (int i = 0; i < quickTraces.length; i++) {
             ItemStack weapon = quickTraces[i];

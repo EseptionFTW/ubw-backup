@@ -1,5 +1,6 @@
 package net.eseption.unlimited_blade_works.trace;
 
+import net.eseption.unlimited_blade_works.capability.UBWPlayerCapability;
 import net.eseption.unlimited_blade_works.capability.UBWPlayerCapabilityProvider;
 import net.eseption.unlimited_blade_works.entity.sword.RMSwordEntity;
 import net.eseption.unlimited_blade_works.network.ModMessages;
@@ -46,6 +47,11 @@ public class TraceManager {
         var ubw = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
         if (ubw == null) return;
 
+        //Check mana requirement
+        if (onCooldown(player, 50)) {
+            return;
+        }
+
         //only gets unique if mastered ubw
         if (ubw.isMastery()) {
             ubw.addTracedWeapons(weapon);
@@ -80,7 +86,12 @@ public class TraceManager {
         var ubw = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
         if (ubw == null) return;
 
-        //Mana
+        //check mana requirement
+        if (onCooldown(player, 25)) {
+            return;
+        }
+
+        //mana consume with double check
         if (!ManaUsageUtil.consumeMana(ubw.getUbwType(), 10, player)) {
             return; // Halted due to lack of mana
         }
@@ -110,41 +121,61 @@ public class TraceManager {
                     projection.setDamageValue(projection.getMaxDamage() - 16);
                 }
 
-                projectTraceDualInventory(player, projection, projection);
+                projectTraceDualInventory(player, projection, projection, ubw);
                 //else default behaviour
             } else {
 
                 ItemStack tempMain;
 
-                //replace mainhand item or add to inventory
+                //replace mainhand item or add to inventory / drop at feet
                 if (player.getMainHandItem().getItem() == Items.AIR || player.getMainHandItem() == ItemStack.EMPTY) {
                     player.setItemSlot(EquipmentSlot.MAINHAND, projection);
                 } else {
-                    tempMain = player.getMainHandItem();
-                    player.setItemSlot(EquipmentSlot.MAINHAND, projection);
-                    player.drop(tempMain, true);
+
+                    //hand is occupied, move item to free slot
+                    int freeSlot = player.getInventory().getFreeSlot();
+
+                    if (freeSlot != -1) {
+                        player.getInventory().add(freeSlot, player.getMainHandItem().copy());
+
+                        player.setItemSlot(EquipmentSlot.MAINHAND, projection);
+                    } else {
+                        tempMain = player.getMainHandItem();
+                        player.setItemSlot(EquipmentSlot.MAINHAND, projection);
+                        player.drop(tempMain, false, false);
+                    }
                 }
 
                 //player.displayClientMessage(Component.literal("Trace On"), true);
                 player.sendChatMessage(OutgoingChatMessage.create(PlayerChatMessage.system("Trace On")), true, ChatType.bind(ChatType.SAY_COMMAND, player));
+                ubw.setCooldown(1 * 20);
             }
         }
     }
 
     //projects dual traces and accounts for special weapons (due to correct itemstack behaviour only one weapon is actually there if it is two same itemstacks)
-    public static void projectTraceDualInventory(ServerPlayer player, ItemStack mainHandProjection, ItemStack offHandProjection) {
+    public static void projectTraceDualInventory(ServerPlayer player, ItemStack mainHandProjection, ItemStack offHandProjection, UBWPlayerCapability ubw) {
         ItemStack tempMain;
         ItemStack tempOff;
+
+        int manaConsumeNum = 20;
 
         //checker for unique dual wield weapons
         //if WeaponSpecialtyContainerUtil.contains(mainHandProjection)
         //if (mainHandProjection == ModItems.Kanshou_And_Byakuya) {} else {
+        //update manaConsumeNum  = 5
+        //Update manaConsumeNum = 2950 Excalibur
+        //item kills player on use after tick amount of time
 
+        //check mana requirement
+        if (onCooldown(player, 20)) {
+            return;
+        }
 
-        //Mana
-        //if (!ManaUsageUtil.consumeMana(ubw.getUbwType(), 25, player)) {
-        //    return; // Halted due to lack of mana
-        //}
+        //mana consume with double check
+        if (!ManaUsageUtil.consumeMana(ubw.getUbwType(), manaConsumeNum, player)) {
+            return; // Halted due to lack of mana
+        }
 
         //If both hands are empty sets items in hand to weapons
         if (player.getMainHandItem().getItem() == Items.AIR || player.getMainHandItem() == ItemStack.EMPTY &&
@@ -152,24 +183,46 @@ public class TraceManager {
             player.setItemSlot(EquipmentSlot.MAINHAND, mainHandProjection);
             player.setItemSlot(EquipmentSlot.OFFHAND, offHandProjection);
         } else {
-            //if either are not empty move itemstacks and then do the above
+            //if either are not empty move ItemStacks and then do the above
             tempMain = player.getMainHandItem();
             tempOff = player.getOffhandItem();
 
-            //Mainhand
-            if (tempMain.getItem() != Items.AIR || tempMain != ItemStack.EMPTY) {
-                player.setItemSlot(EquipmentSlot.MAINHAND, mainHandProjection);
-                player.drop(tempMain, true);
-            }
+            int freeSlot = player.getInventory().getFreeSlot();
 
-            //Offhand
-            if (tempOff.getItem() != Items.AIR || tempOff != ItemStack.EMPTY) {
+            //has space
+            if (freeSlot != -1) {
+
+                //add item copy then set hand to weapon
+
+                //Mainhand
+                if (tempMain.getItem() != Items.AIR || tempMain != ItemStack.EMPTY) {
+                    player.getInventory().add(freeSlot, tempMain.copy());
+                    player.setItemSlot(EquipmentSlot.MAINHAND, mainHandProjection);
+                }
+
+                freeSlot = player.getInventory().getFreeSlot();
+
+                //still has space
+                if (freeSlot != -1) {
+                    //Offhand
+                    if (tempOff.getItem() != Items.AIR || tempOff != ItemStack.EMPTY) {
+                        player.getInventory().add(freeSlot, tempOff.copy());
+                        player.setItemSlot(EquipmentSlot.OFFHAND, offHandProjection);
+                    }
+                } else {
+                    player.setItemSlot(EquipmentSlot.OFFHAND, offHandProjection);
+                    player.drop(tempOff, true, true);
+                }
+            } else {
+                player.setItemSlot(EquipmentSlot.MAINHAND, mainHandProjection);
                 player.setItemSlot(EquipmentSlot.OFFHAND, offHandProjection);
-                player.drop(tempOff, true);
+                player.drop(tempMain, true, true);
+                player.drop(tempOff, true, true);
             }
         }
-        player.sendChatMessage(OutgoingChatMessage.create(PlayerChatMessage.system("Trace On")), true, ChatType.bind(ChatType.SAY_COMMAND, player));
 
+        player.sendChatMessage(OutgoingChatMessage.create(PlayerChatMessage.system("Trace On")), true, ChatType.bind(ChatType.SAY_COMMAND, player));
+        ubw.setCooldown(2 * 20);
     }
 
     //change end
@@ -180,20 +233,29 @@ public class TraceManager {
 
         if(ubw.getTracedWeapons().isEmpty()) return;
 
+        //Check mana requirement
+        if (onCooldown(player, 60)) {
+            return;
+        }
+
         //Mana
         if (!ManaUsageUtil.consumeMana(ubw.getUbwType(), 10*5, player)) {
             return; // Halted due to lack of mana
         }
 
         //Trace Number
-        int traceAmount = 5;
+        int traceAmount = 1;
         switch (ubw.getUbwType()) {
             case ARCHER ->
-                traceAmount = ubw.isMastery() ? 20 : 15;
+                traceAmount = ubw.isMastery() ? 8 : 5;
             case SHIROU ->
-                    traceAmount = ubw.isMastery() ? 20 : 10;
+                    traceAmount = ubw.isMastery() ? 8 : 3;
             case OATH_UNDER_SNOW ->
-                    traceAmount = ubw.isMastery() ? 30 : 15;
+                    traceAmount = ubw.isMastery() ? 12 : 8;
+        }
+
+        if (ubw.isUbwActive()) {
+            traceAmount += 5;
         }
 
         RandomSource random = player.level().random;
@@ -237,7 +299,7 @@ public class TraceManager {
             }
         //if shifting
         } else {
-            for (int i = 0; i < 1; i++) {
+            for (int i = 0; i < traceAmount; i++) {
                 //random projection from list
                 //weaponProjection = ubw.getQuickTraceAt(random.nextInt(ubw.getQuickTraces().length)).copy();
                 weaponProjection = ubw.getTracedWeapons().get(random.nextInt(ubw.getTracedWeapons().size()));
@@ -270,6 +332,7 @@ public class TraceManager {
                 }
             }
         }
+        ubw.setCooldown(1 * 20);
     }
 
     //Gets random position for sword spawning above and behind the player
@@ -287,21 +350,18 @@ public class TraceManager {
         return new Vec3(x, y, z);
     }
 
-    //change
     //fires nearby projections at delay unless shifting then fires at once
     public static void fireNearbyProjections(ServerPlayer player) {
         //default and augmented ranges for sword projection manipulation
-        int size = 30;
+        int size = 5;
         var ubw = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
         if (ubw == null) return;
 
-        ExplosionGeneratorUtil.createExplosion(player.level(), player, 15, 15);
-
         if (ubw.isUbwActive()) {
             switch (ubw.getUbwType()) {
-                case ARCHER -> size = 55;
-                case SHIROU -> size = 45;
-                case OATH_UNDER_SNOW -> size = 75;
+                case ARCHER -> size = 15;
+                case SHIROU -> size = 10;
+                case OATH_UNDER_SNOW -> size = 20;
             }
         }
 
@@ -323,7 +383,7 @@ public class TraceManager {
             if(entity != null) {
                 swordEntity.setTarget(entity);
             } else {
-                swordEntity.setDeltaMovement(player.getLookAngle());
+                //swordEntity.setDeltaMovement(player.getLookAngle());
                 //swordEntity.setLookDirection(player.getLookAngle());
             }
 
@@ -331,9 +391,9 @@ public class TraceManager {
             if (!player.isShiftKeyDown()) {
                 delay += ubw.isUbwActive() ? 1 : 2;
                 swordEntity.setFireDelay(delay);
-                swordEntity.fire(entity);
+                swordEntity.fire(entity, player.getLookAngle());
             } else {
-                swordEntity.fire(entity);
+                swordEntity.fire(entity, player.getLookAngle());
             }
         }
 
@@ -362,6 +422,24 @@ public class TraceManager {
         ubw.setQuickTrace(i, ItemStack.EMPTY);
         //update on client
         PlayerSyncUtil.syncTrace(player);
+    }
+
+    public static boolean onCooldown(ServerPlayer player, int manaRequirement) {
+
+        var ubw = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
+        if (ubw == null) return true;
+
+        if (ubw.getCooldown() > 0) {
+            player.displayClientMessage(Component.literal("Circuits Stalling"), true);
+            return true;
+        }
+
+        if (ubw.getCurrentMana() <= manaRequirement) {
+            player.displayClientMessage(Component.literal("Not. Enough. Mana"), true);
+            ubw.setCooldown(3 * 20);
+            return true;
+        }
+        return false;
     }
 
 }

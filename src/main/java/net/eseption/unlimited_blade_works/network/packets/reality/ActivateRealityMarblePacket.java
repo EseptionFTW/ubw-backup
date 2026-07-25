@@ -32,13 +32,14 @@ public class ActivateRealityMarblePacket {
                 var cdr = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
 
                 //Has 1000 mana or temp cooldown is on
-                if(cdr.getCurrentMana() < UBWPlayerCapability.UBW_DESTROY_THRESHOLD * 10 || cdr.getCooldown() > 0) {
+                if(cdr.getCooldown() > 0) {
                     return;
                 } else {
 
                     //is inside and is owner
                     if (RealityMarbleManager.isOwner(player)) {
                         RealityMarbleHandler.exit(player);
+                        cdr.setCooldown(16 * 20);
                     }
 
                     //is inside and not owner
@@ -52,8 +53,8 @@ public class ActivateRealityMarblePacket {
                         return;
                     }
 
-                    //is outside and not chanting
-                    if (session == null) {
+                    //is outside and not chanting, has enough mana
+                    if (session == null && cdr.getCurrentMana() > UBWPlayerCapability.UBW_DESTROY_THRESHOLD * 12) {
                         ChantManager.startChant(player);
                     }
                 }

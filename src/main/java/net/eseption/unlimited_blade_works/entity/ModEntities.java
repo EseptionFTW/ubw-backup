@@ -1,6 +1,7 @@
 package net.eseption.unlimited_blade_works.entity;
 
 import net.eseption.unlimited_blade_works.Unlimited_blade_works;
+import net.eseption.unlimited_blade_works.entity.aias.RhoAiasEntity;
 import net.eseption.unlimited_blade_works.entity.explosion.ScalableExplosionEntity;
 import net.eseption.unlimited_blade_works.entity.sword.RMSwordEntity;
 import net.minecraft.world.entity.EntityType;
@@ -24,6 +25,11 @@ public class ModEntities {
                             .sized(0.5f, 0.5f)
                             .fireImmune()
                             .build("scalable_explosion_entity"));
+    public static final RegistryObject<EntityType<RhoAiasEntity>> RHO_AIAS =
+            ENTITY_TYPES.register("rho_aias_entity", () -> EntityType.Builder.<RhoAiasEntity>of(RhoAiasEntity::new, MobCategory.MISC)
+                    .sized(3.0f, 3.0f)
+                    .fireImmune()
+                    .build("rho_aias_entity"));
 
     public static void register(IEventBus eventBus) {
         ENTITY_TYPES.register(eventBus);}

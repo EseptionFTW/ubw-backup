@@ -45,9 +45,9 @@ public class RMSwordRenderer extends EntityRenderer<RMSwordEntity> {
 
         //Check for default zero value, spawn in UBW for default
         if (swordEntity.isGrounded()) {
-            //Facing down
-            poseStack.mulPose(Axis.XP.rotationDegrees(135));
-            poseStack.mulPose(Axis.YP.rotationDegrees(-90));
+            //Facing down (added look for random rotation values)
+            poseStack.mulPose(Axis.XP.rotationDegrees(135 + swordEntity.getLookX()));
+            poseStack.mulPose(Axis.YP.rotationDegrees(-90 + swordEntity.getLookY()));
         } else {
 
             float x = swordEntity.getLookX();

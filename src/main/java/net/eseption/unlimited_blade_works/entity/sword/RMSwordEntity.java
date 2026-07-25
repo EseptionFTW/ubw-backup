@@ -1,6 +1,7 @@
 package net.eseption.unlimited_blade_works.entity.sword;
 
 import net.eseption.unlimited_blade_works.entity.ModEntities;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -13,8 +14,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 
@@ -25,9 +30,9 @@ public class RMSwordEntity extends Entity {
 
     private Entity target = null;
     private int delay = 2;
-    private int age = 20 * 20;
-    private int defaultDamage = 10;
-    //private Vec3 lookDirection;
+    private int age = 10 * 20;
+    private final int defaultDamage = 12;
+    private Vec3 lookDirection = Vec3.ZERO;
 
     //DataHolders
     private static final EntityDataAccessor<Optional<UUID>> CASTER_UUID =
@@ -73,7 +78,6 @@ public class RMSwordEntity extends Entity {
     public RMSwordEntity(Level level, Vec3 pos, Player caster, ItemStack stack, Vec3 playerRot, Boolean isGrounded) {
         super(ModEntities.RM_SWORD.get(), level);
         this.setPos(pos);
-        //this.lookDirection = this.lookDirection;
         entityData.set(ITEM, stack.copy());
         entityData.set(CASTER_UUID, Optional.of(caster.getUUID()));
         entityData.set(LOOK_X,(float) playerRot.x);
@@ -105,8 +109,9 @@ public class RMSwordEntity extends Entity {
     //hovering pauses all movement
     private void hover() {this.setDeltaMovement(Vec3.ZERO);}
 
-    public void fire(Entity targetEntity) {
+    public void fire(Entity targetEntity, Vec3 lookVec) {
         this.target = targetEntity;
+        this.lookDirection = lookVec;
         setIsFired(true);
         setGrounded(false);
 
@@ -129,34 +134,71 @@ public class RMSwordEntity extends Entity {
 
             //track target location of center of bounding box
             Vec3 targetPos = this.target.position().add(0, this.target.getBbHeight() / 2, 0);
-            movementVecDir = targetPos.subtract(this.position().normalize());
+            movementVecDir = targetPos.subtract(this.position()).normalize();
 
-            //update look direction
-            this.entityData.set(LOOK_X, (float) movementVecDir.x);
-            this.entityData.set(LOOK_Y, (float) movementVecDir.y);
-            this.entityData.set(LOOK_Z, (float) movementVecDir.z);
-
-            //set speed
-            //set acceleration
-
+            //look at entity
+            this.lookAt(EntityAnchorArgument.Anchor.EYES, targetPos);
         } else {
             //move in straight line
-            movementVecDir = new Vec3(getLookX(), getLookY(), getLookZ()).normalize();
+            movementVecDir = this.lookDirection.normalize();
+
+            //look in movement direction
+            this.lookAt(EntityAnchorArgument.Anchor.EYES, this.position().add(movementVecDir.scale(10)));
+        }
+
+        //temp checkers
+        this.setYRot(this.getYRot());
+        this.setXRot(this.getXRot());
+
+        this.setYHeadRot(this.getYRot());
+        this.yRotO = this.getYRot();
+        this.xRotO = this.getXRot();
+
+        //the glitch is it keeps going to default -90 90 so it needs to be set properly and universally
+        //bypass rotation somehow or calculate from setting look then immediately set lookX and LookY
+
+        //sets blade rotation for renderer update
+        float currentYaw = this.getYRot();
+        float currentPitch = this.getXRot();
+
+        //System.out.println( currentYaw +" X_Y "+ currentPitch);
+
+        if (!(currentYaw < -89.9) || !(currentPitch > 89.9)) {
+            this.entityData.set(LOOK_X, currentPitch - 45);
+            this.entityData.set(LOOK_Y, currentYaw + 90);
+            //System.out.println( currentYaw +" X_Y "+ currentPitch);
         }
 
         //set move speed
         this.setDeltaMovement(movementVecDir.scale(1.2d));
-        this.move(MoverType.SELF, this.getDeltaMovement());
+        this.move(MoverType.SELF, movementVecDir);
+        this.hasImpulse = true;
 
-        //Hitbox detection
-        if (!this.level().isClientSide()) {
+        //stop on block collision
+        if(this.horizontalCollision || this.verticalCollision) {
+            this.setIsFired(false);
+            this.setDeltaMovement(Vec3.ZERO);
+            age-= 80;
+            return;
+        }
+
+        //Hitbox detection (dont detect while stationary)
+        if (!this.level().isClientSide()  && this.getDeltaMovement().lengthSqr() > 0.01d) {
             checkCollisions();
         }
     }
 
     private void checkCollisions() {
-        Vec3 pos = this.position();
-        Vec3 nextPos = pos.add(this.getDeltaMovement());
+        HitResult hitResult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+
+        if (hitResult.getType() == HitResult.Type.ENTITY) {
+            EntityHitResult entityHitResult = (EntityHitResult) hitResult;
+            Entity targetHit = entityHitResult.getEntity();
+
+            //hurt then discard
+            targetHit.hurt(this.damageSources().magic(), defaultDamage);
+            this.discard();
+        }
     }
 
     //checks if sword entity can hit target
@@ -168,6 +210,11 @@ public class RMSwordEntity extends Entity {
 
     public Entity getOwner() {
         return this.entityData.get(CASTER_UUID).map(uuid -> this.level().getPlayerByUUID(uuid)).orElse(null);
+    }
+
+    private float getWeaponDamage() {
+        Item weapon = getItemStack().getItem();
+        return defaultDamage;
     }
 
     //tells forge how to spawn this entity

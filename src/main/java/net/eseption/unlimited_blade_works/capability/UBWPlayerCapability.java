@@ -31,8 +31,8 @@ public class UBWPlayerCapability {
     private boolean insideRealityMarble = false;
 
     //Mana
-    private int currentMana = 2500;
-    private int maxMana = 2500;
+    private int currentMana = 3000;
+    private int maxMana = 3000;
     public static final int UBW_DESTROY_THRESHOLD = 100;
 
     public void copyData(UBWPlayerCapability currentData) {

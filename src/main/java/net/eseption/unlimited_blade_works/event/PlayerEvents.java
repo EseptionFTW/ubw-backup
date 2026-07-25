@@ -139,7 +139,7 @@ public class PlayerEvents {
                                 newData.setHasClashBuff(false);
                                 newData.setUbwActive(false);
                                 newData.setInsideRealityMarble(false);
-                                newData.setCurrentMana(2500);
+                                newData.setCurrentMana(newData.getMaxMana());
                             }
                         );
                     }

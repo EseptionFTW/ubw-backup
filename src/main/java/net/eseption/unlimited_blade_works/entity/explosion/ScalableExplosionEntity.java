@@ -55,6 +55,9 @@ public class ScalableExplosionEntity extends Entity {
     public ScalableExplosionEntity(Level level, Player player, int maxRadius, float maxDamage) {
         super(ModEntities.SCALABLE_EXPLOSION.get(), level);
 
+        this.noPhysics = true;
+        this.noCulling = true;
+
         entityData.set(OWNER_UUID, Optional.of(player.getUUID()));
         entityData.set(MAX_RADIUS, maxRadius);
         entityData.set(MAX_DAMAGE, maxDamage);

@@ -1,10 +1,8 @@
 package net.eseption.unlimited_blade_works.event;
 
 import net.eseption.unlimited_blade_works.Unlimited_blade_works;
-import net.eseption.unlimited_blade_works.capability.UBWPlayerCapability;
 import net.eseption.unlimited_blade_works.capability.UBWPlayerCapabilityProvider;
 import net.eseption.unlimited_blade_works.data.chant.ChantParticles;
-import net.eseption.unlimited_blade_works.entity.ModEntities;
 import net.eseption.unlimited_blade_works.network.ModMessages;
 import net.eseption.unlimited_blade_works.network.packets.reality.ActivateRealityMarblePacket;
 import net.eseption.unlimited_blade_works.network.packets.reality.ChantStatePacket;
@@ -15,10 +13,8 @@ import net.eseption.unlimited_blade_works.network.packets.trace.TraceWorldProjec
 import net.eseption.unlimited_blade_works.trace.gui.TraceListScreen;
 import net.eseption.unlimited_blade_works.util.KeyBindingUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
@@ -46,7 +42,7 @@ public class ClientEvents {
 
             if (KeyBindingUtils.ACTIVATE_TRACE_ON.consumeClick()) {
                 ModMessages.sendToServer(new TraceOnPacket());
-                ChantParticles.chantStart(minecraft.player);;
+                ChantParticles.magicParticlesSummon(minecraft.player);;
             }
 
             if (KeyBindingUtils.OPEN_TRACE_LIST.consumeClick()) {
@@ -55,7 +51,7 @@ public class ClientEvents {
 
             if (KeyBindingUtils.CONSTRUCT_WEAPON.consumeClick()) {
                 ModMessages.sendToServer(new TraceInventoryProjectPacket());
-                ChantParticles.chantStart(minecraft.player);
+                ChantParticles.magicParticlesSummon(minecraft.player);
             }
 
             if (KeyBindingUtils.CONSTRUCT_PROJECTIONS.consumeClick()) {
@@ -86,7 +82,6 @@ public class ClientEvents {
             }
 
             boolean holdingNow = KeyBindingUtils.START_STOP_UBW.isDown();
-
 
             if (holdingNow != wasHolding) {
                 if(holdingNow) {

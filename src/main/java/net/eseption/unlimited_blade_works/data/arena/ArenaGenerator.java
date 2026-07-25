@@ -2,23 +2,30 @@ package net.eseption.unlimited_blade_works.data.arena;
 
 import net.eseption.unlimited_blade_works.capability.UBWPlayerCapabilityProvider;
 import net.eseption.unlimited_blade_works.entity.sword.RMSwordEntity;
+import net.eseption.unlimited_blade_works.util.ManaUsageUtil;
 import net.eseption.unlimited_blade_works.worldgen.dimension.ModDimensions;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.NotNull;
 
+import java.util.List;
 import java.util.Optional;
 
 //gear zone deletion, sword placement
@@ -32,9 +39,9 @@ public class ArenaGenerator {
     // Y 98/97 - BEDROCK
 
     private static final int ARENA_RADIUS = 75;
-    private static final int CLEAR_TOP_Y = 104; //for the gears to be destroyed
+    private static final int CLEAR_TOP_Y = 104;
     private static final int CLEAR_BOTTOM_Y = 101;
-    private static final int MAX_GROUND_SWORDS = 125;
+    private static final int MAX_GROUND_SWORDS = 250;
 
     private static final int GEAR_SIZE_X = 32;
     private static final int GEAR_SIZE_Y = 32;
@@ -43,7 +50,7 @@ public class ArenaGenerator {
     public static void generate(ServerLevel level, ArenaInstance arenaInstance) {
 
        clearArena(level, arenaInstance);
-       placeSwords(level, arenaInstance);
+       placeNewSwords(level, arenaInstance, MAX_GROUND_SWORDS);
        clearGearZones(level, arenaInstance);
 
         switch (arenaInstance.getUBWType()) {
@@ -56,7 +63,6 @@ public class ArenaGenerator {
 
     //Surface = 120x6x120
     //around 130k block updates so it's all good
-    //or 8 gear regions 50x30x3 which would be more efficient and allow depth to the gears
     private static void clearArena(ServerLevel level, ArenaInstance arenaInstance) {
 
         BlockPos center = new BlockPos(
@@ -412,24 +418,108 @@ public class ArenaGenerator {
         }
     }
 
-    private static void placeSwords(ServerLevel level, ArenaInstance arenaInstance) {
-        ServerPlayer player = level.getServer().getPlayerList().getPlayer(arenaInstance.getCasterUUID());
+    private static void placeNewSwords(ServerLevel level, ArenaInstance arenaInstance, int swordNumber) {
 
+        //get player capability
+        ServerPlayer player = level.getServer().getPlayerList().getPlayer(arenaInstance.getCasterUUID());
+        if (player == null) return;
         var ubw = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
         if (ubw == null) return;
 
+        //check no swords available
+        if (ubw.getTracedWeapons().isEmpty()) {return;}
+
+        RandomSource random = level.getRandom();
+
+        for (int i=0 ; i < swordNumber; i++) {
+            //gets random sword no weighting
+            ItemStack sword = ubw.getTracedWeapons().get(random.nextInt(ubw.getTracedWeapons().size()));
+
+            //Get Random XYZ in circular formation
+            double angle = random.nextDouble() * Math.PI * 2;
+            double radius = Math.sqrt(random.nextDouble()) * 65;
+
+            double x = arenaInstance.getCenter().x + Math.cos(angle) * radius;
+            double z = arenaInstance.getCenter().z + Math.sin(angle) * radius;
+
+            //BlockPos floorPos = findTrueArenaFloor(level, x, z);
+            BlockPos floorPos = level.getHeightmapPos(
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    new BlockPos((int) x, 0,(int) z)
+            );
+            Vec3 spawnPos = new Vec3(x,floorPos.getY() + 0.1d, z);
+
+            //create and place sword
+            double swordXOffset = random.nextDouble() * 15;
+            double swordYOffset = random.nextDouble() * 360;
+
+            RMSwordEntity rmSword = new RMSwordEntity(
+                    player.server.getLevel(ModDimensions.REALITY_MARBLE),
+                    spawnPos,
+                    player,
+                    sword,
+                    new Vec3(swordXOffset, swordYOffset, 0),
+                    true
+            );
+
+            //ensure its in correct level
+            player.server.getLevel(ModDimensions.REALITY_MARBLE).addFreshEntity(rmSword);
+        }
+    }
+
+    private static void replaceUsedSwords(ServerLevel level, ArenaInstance arenaInstance) {
+
+        //get player check null
+        ServerPlayer player = level.getServer().getPlayerList().getPlayer(arenaInstance.getCasterUUID());
+        if (player == null) return;
+
+        //dynamic checker
+        Vec3 center = arenaInstance.getCenter();
+        AABB arenaVolume = new AABB(
+                center.x - 70, center.y - 10, center.z - 70,
+                center.x + 70, center.y + 50, center.z + 70);
+
+        List<RMSwordEntity> existingGroundSwords = level.getEntitiesOfClass(RMSwordEntity.class, arenaVolume, RMSwordEntity::isGrounded);
+
+        int placedSwords = existingGroundSwords.size();
+
+        if (placedSwords < MAX_GROUND_SWORDS) {
+            int swordsToPlace = MAX_GROUND_SWORDS - placedSwords;
+
+            //sequentially place swords depending on mana reserves
+            for (int i = 0; i < swordsToPlace; i++) {
+                if (ManaUsageUtil.consumeMana(arenaInstance.getUBWType(), 5, player)) {
+                    placeNewSwords(level, arenaInstance, 1);
+                } else {
+                    //halt if no mana (fallback)
+                    return;
+                }
+            }
+        }
+    }
+
+    private static void placeSwords(ServerLevel level, ArenaInstance arenaInstance, int swordNumber) {
+
+        //get player capability check null
+        ServerPlayer player = level.getServer().getPlayerList().getPlayer(arenaInstance.getCasterUUID());
+        if (player == null) return;
+        var ubw = player.getCapability(UBWPlayerCapabilityProvider.PLAYER_UBW).orElse(null);
+        if (ubw == null) return;
+
+        //check no swords available
         if (ubw.getTracedWeapons().isEmpty()) {return;}
 
         RandomSource random = level.getRandom();
 
         //rough for loop for making under 125 swords
-        for (int i = 0; i < 250; i++) {
+        for (int i = 0; i < swordNumber; i++) {
 
-            ItemStack weapon = ubw.getTracedWeapons().get(random.nextInt(ubw.getTracedWeapons().size()));
+            //gets random sword no weighting
+            ItemStack sword = ubw.getTracedWeapons().get(random.nextInt(ubw.getTracedWeapons().size()));
 
             //Get Random XYZ in circular formation
             double angle = random.nextDouble() * Math.PI * 2;
-            double radius = Math.sqrt(random.nextDouble()) * 60;
+            double radius = Math.sqrt(random.nextDouble()) * 15;
 
             double x = arenaInstance.getCenter().x + Math.cos(angle) * radius;
             double z = arenaInstance.getCenter().z + Math.sin(angle) * radius;
@@ -439,26 +529,106 @@ public class ArenaGenerator {
                     new BlockPos((int) x, 0,(int) z)
             );
 
-            Vec3 pos = new Vec3(x,top.getY() + 0.0d, z);
+            Vec3 pos = new Vec3(x,top.getY() + 0.1d, z);
+
+            //create and place sword
+            double swordXOffset = random.nextDouble() * 15;
+            double swordYOffset = random.nextDouble() * 15;
 
             RMSwordEntity rmSword = new RMSwordEntity(
                     player.server.getLevel(ModDimensions.REALITY_MARBLE),
                     pos,
                     player,
-                    weapon,
-                    Vec3.ZERO,
+                    sword,
+                    new Vec3(swordXOffset, swordYOffset, 0),
                     true
             );
 
-            //Set Rotation
-            //rmSword.setYRot(random.nextFloat()*360f);
-            //rmSword.setXRot();
-
-            //rmSword.setGrounded(true);
-            rmSword.setCaster(player.getUUID());
+            //ensure its in correct level
             player.server.getLevel(ModDimensions.REALITY_MARBLE).addFreshEntity(rmSword);
-            i++;
 
         }
+    }
+
+    private static void enforceBoundary(ServerLevel level, ArenaInstance arenaInstance, Entity entity) {
+
+        //ServerPlayer caster = (ServerPlayer) level.getPlayerByUUID(arenaInstance.getCasterUUID());
+
+        double softBoundary = 29;
+        double hardBoundary = 33;
+
+        double entityXOffset = Math.abs(entity.getX() - arenaInstance.getCenter().x);
+        double entityZOffset = Math.abs(entity.getX() - arenaInstance.getCenter().z);
+
+        //fake fire if entity is player
+        if (entity instanceof ServerPlayer player) {
+
+            //if in range of soft boundary effect but not at hard limit
+            if (entityXOffset >= softBoundary || entityZOffset >= softBoundary) {
+                if (entityXOffset < hardBoundary || entityZOffset < hardBoundary) {
+
+                    //even if flying
+                    BlockPos floorPos = player.blockPosition().below();
+
+                    if (level.getBlockState(floorPos).is(Blocks.RED_SANDSTONE) || level.getBlockState(floorPos).is(Blocks.RED_SAND) || level.getBlockState(floorPos).is(Blocks.SNOW)) {
+
+                        ClientboundBlockUpdatePacket fakeBlockRenderPacket = getFakeBlockRenderPacket(arenaInstance, floorPos);
+                        player.connection.send(fakeBlockRenderPacket);
+                    }
+                }
+            }
+        }
+
+        //movement away regardless
+        if (entityXOffset >= hardBoundary || entityZOffset >= hardBoundary) {
+
+            //push towards center
+            Vec3 pushForce = new Vec3(arenaInstance.getCenter().x - entity.getX(), 1, arenaInstance.getCenter().z - entity.getZ());
+
+            entity.setDeltaMovement(pushForce.x * 0.5, pushForce.y, pushForce.z * 0.5);
+            entity.hurtMarked = true;
+
+            //small particles
+            if (arenaInstance.getUBWType() != UBWType.OATH_UNDER_SNOW) {
+                level.sendParticles(ParticleTypes.FLAME, entity.getX(), entity.getY(), entity.getZ(), 15, 0.3, 0.6, 0.3, 0.05);
+            } else {
+                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, entity.getX(), entity.getY(), entity.getZ(), 15, 0.3, 0.6, 0.3, 0.05);
+            }
+        }
+
+    }
+
+    //new checker for floor heightmap ignoring sky
+    private static BlockPos findTrueArenaFloor(ServerLevel level, double x, double z) {
+        int startX = (int) Math.floor(x);
+        int startZ = (int) Math.floor(z);
+
+        BlockPos.MutableBlockPos scanPos = new BlockPos.MutableBlockPos(startX, 110, startZ);
+
+        //faster scan from Y=110 to Y=100
+        while (scanPos.getY() > 100) {
+            BlockState state = level.getBlockState(scanPos);
+
+            // Gets next solid block
+            if (!state.isAir() && !state.liquid()) {
+                return scanPos.immutable();
+            }
+            scanPos.move(0, -1, 0);
+        }
+
+        //fallback pos
+        return new BlockPos(startX, 104, startZ);
+    }
+
+    private static @NotNull ClientboundBlockUpdatePacket getFakeBlockRenderPacket(ArenaInstance arenaInstance, BlockPos floorPos) {
+        ClientboundBlockUpdatePacket fakeBlockRenderPacket;
+
+        //set block above to fire (change to set nearby hardBoundary blocks to fire)
+        if (arenaInstance.getUBWType() != UBWType.OATH_UNDER_SNOW) {
+            fakeBlockRenderPacket = new ClientboundBlockUpdatePacket(floorPos.above(), Blocks.FIRE.defaultBlockState());
+        } else {
+            fakeBlockRenderPacket = new ClientboundBlockUpdatePacket(floorPos.above(), Blocks.SOUL_FIRE.defaultBlockState());
+        }
+        return fakeBlockRenderPacket;
     }
 }

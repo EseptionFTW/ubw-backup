@@ -20,8 +20,8 @@ public class ManaUsageUtil {
         if (ubwType != null) {
             switch (ubwType) {
                 case ARCHER -> costModifier = 1.0f;
-                case SHIROU -> costModifier = 1.5f;
-                case OATH_UNDER_SNOW -> costModifier = 1.2f;
+                case SHIROU -> costModifier = 1.2f;
+                case OATH_UNDER_SNOW -> costModifier = 1.1f;
             }
         }
 

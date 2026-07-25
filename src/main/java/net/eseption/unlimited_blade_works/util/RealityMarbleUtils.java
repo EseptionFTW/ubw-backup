@@ -70,7 +70,7 @@ public class RealityMarbleUtils {
         //Clear All Arenas If None Exist
         RealityMarbleManager.clearIfEmpty();
 
-        caster.displayClientMessage(Component.literal("The Reality Marble has collapsed!"), false);
+        caster.displayClientMessage(Component.literal("The Reality Marble has collapsed."), false);
     }
 
     public static void returnPlayer(ServerPlayer player) {

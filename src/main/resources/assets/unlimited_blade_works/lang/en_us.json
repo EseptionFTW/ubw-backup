@@ -8,5 +8,8 @@
   "key.unlimited_blade_works.construct_projections": "Construct Projections",
   "key.unlimited_blade_works.fire_projections": "Fire Projections",
 
-  "gui.unlimited_blade_works.trace_list_screen": "Traces"
+  "gui.unlimited_blade_works.trace_list_screen.title": "Traces",
+  "gui.unlimited_blade_works.trace_list_screen.traced_weapons": "Traced Weapons",
+  "gui.unlimited_blade_works.trace_list_screen.current_traced": "Current Trace",
+  "gui.unlimited_blade_works.trace_list_screen.quick_traces": "Quick Traces"
 }

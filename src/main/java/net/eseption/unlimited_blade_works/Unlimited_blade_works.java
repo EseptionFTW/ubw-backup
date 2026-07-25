@@ -103,6 +103,12 @@ public class Unlimited_blade_works {
                     ModEntities.SCALABLE_EXPLOSION.get(),
                     NoopRenderer::new
             );
+
+            //temp null render
+            EntityRenderers.register(
+                    ModEntities.RHO_AIAS.get(),
+                    NoopRenderer::new
+            );
         }
     }
 }
